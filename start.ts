@@ -8,7 +8,8 @@ console.log({argv})
 import config from './config.ts'
 import {db} from './lib/db.ts'
 import {discoverCommunitiesFromLists} from './lib/discover-communities.ts'
-import {ensureDaemon} from './lib/daemon.ts'
+import {ensureDaemon, isBundledDaemonRunning} from './lib/daemon.ts'
+import {runReachabilitySetup, watchReachability} from './lib/reachability.ts'
 import seederState from './lib/seeder-state.ts'
 import {checkRuntimeDependencyUpdates, checkForUpdate} from './lib/update-check.ts'
 
@@ -241,6 +242,24 @@ const waitForDaemonWithBackoff = async () => {
   return false
 }
 
+// Browser reachability, only for a daemon this process spawned (an external daemon is its
+// operator's to set up, with their own CLI). Runs after the daemon is ready and BEFORE the
+// community workers start: setup can make the daemon restart kubo to apply new listeners, and
+// kubo forgets its pubsub subscriptions when it restarts, so it must happen before the seeder
+// joins any topic. Setup never throws; the daemon is then awaited again in case kubo is
+// coming back up.
+const setUpReachability = async (waitForDaemon: () => Promise<unknown>) => {
+  if (!isBundledDaemonRunning() || signal.aborted) {
+    return
+  }
+  if (config.daemon.reachabilitySetup) {
+    await runReachabilitySetup()
+    await waitForDaemon()
+  }
+  watchReachability({signal, isDaemonRunning: isBundledDaemonRunning})
+    .catch(error => console.log(`reachability watcher exited: ${error?.message || error}`))
+}
+
 if (communitiesEnabled && votesEnabled) {
   // A combined seeder must not let a daemon outage take down a votes half that needs no
   // daemon at all. Exiting here used to crash-loop the container under `restart:
@@ -251,6 +270,7 @@ if (communitiesEnabled && votesEnabled) {
   waitForDaemonWithBackoff()
     .then(async ready => {
       if (ready) {
+        await setUpReachability(waitForDaemonWithBackoff)
         await startCommunitySeeding()
       }
     })
@@ -261,6 +281,7 @@ else if (communitiesEnabled) {
   // restart us. That is a clearer signal than idling with no daemon and nothing to seed.
   try {
     await ensureDaemon()
+    await setUpReachability(ensureDaemon)
   }
   catch (error: any) {
     console.error(error?.message || error)

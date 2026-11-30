@@ -19,6 +19,18 @@ services:
       IPFS_GATEWAY_URL: http://127.0.0.1:6473
       SEEDER_DAEMON_DATA_PATH: /data/bitsocial
       SEEDER_DAEMON_LOG_PATH: /data/logs
+      # Makes the seeder reachable from browsers without you running anything. On every
+      # start it runs "bitsocial reachability setup" against the bundled daemon, which:
+      #   - keeps kubo's AutoTLS address (WSS on port 4001, works with no extra setup)
+      #   - tries to add a second WSS address with a Let's Encrypt certificate for this
+      #     machine's IP on TCP 443 (and 80), and WebTransport on UDP 443
+      #   - asks the router for port forwards over UPnP when the machine is behind NAT
+      # Running it accepts the Let's Encrypt Subscriber Agreement. The parts on port 443
+      # only take effect once the host allows it, see "Reachability from browsers" in the
+      # README; until then the seeder logs how and keeps working through AutoTLS.
+      # Set SEEDER_REACHABILITY_SETUP=false on the host to turn this off. It is never run
+      # for a daemon the seeder did not start, or on a votes-only seeder.
+      SEEDER_REACHABILITY_SETUP: "${SEEDER_REACHABILITY_SETUP:-true}"
       # Unset falls through to config.ts's default: both official directory folders, polled
       # so changes to either list are discovered without requiring another bitsocial-seeder
       # release. Set COMMUNITY_LIST_SOURCES=none on the host for a votes-only seeder, which
