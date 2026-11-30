@@ -31,6 +31,8 @@ services:
       # Set SEEDER_REACHABILITY_SETUP=false on the host to turn this off. It is never run
       # for a daemon the seeder did not start, or on a votes-only seeder.
       SEEDER_REACHABILITY_SETUP: "${SEEDER_REACHABILITY_SETUP:-true}"
+      # How long that setup may run before it is stopped (default 10 minutes):
+      SEEDER_REACHABILITY_SETUP_TIMEOUT_MS: "${SEEDER_REACHABILITY_SETUP_TIMEOUT_MS:-}"
       # Unset falls through to config.ts's default: both official directory folders, polled
       # so changes to either list are discovered without requiring another bitsocial-seeder
       # release. Set COMMUNITY_LIST_SOURCES=none on the host for a votes-only seeder, which
