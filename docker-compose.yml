@@ -58,9 +58,9 @@ services:
       VOTES_UPDATE_CONCURRENCY: "${VOTES_UPDATE_CONCURRENCY:-}"
       # How many of one peer's pubsub topics the votes node remembers; past either limit
       # the extra subscriptions are dropped silently and that peer gets no messages on them.
-      # Bytes of memory per connected peer, about 1 KiB per topic (default 64 MiB):
+      # Bytes of memory per connected peer, about 1 KiB per topic (default 8 MiB):
       VOTES_PUBSUB_MAX_TOPIC_BYTES_PER_PEER: "${VOTES_PUBSUB_MAX_TOPIC_BYTES_PER_PEER:-}"
-      # Subscriptions accepted in one message; a peer sends all its topics at once (default 64000):
+      # Subscriptions accepted in one message; a peer sends all its topics at once (default 8000):
       VOTES_PUBSUB_MAX_SUBSCRIPTIONS_PER_RPC: "${VOTES_PUBSUB_MAX_SUBSCRIPTIONS_PER_RPC:-}"
       VOTES_PEER_KEY_PATH: /data/votes-peer.key
       VOTES_BLOCKSTORE_PATH: /data/votes-blockstore

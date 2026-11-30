@@ -167,17 +167,17 @@ test('gossipsub subscription limits: the copied decode defaults match the instal
 })
 
 test('gossipsub subscription limits: raises both limits and keeps the other decode limits', () => {
-  assert.deepEqual(gossipsubSubscriptionLimits({pubsubMaxTopicBytesPerPeer: 64 * 1024 * 1024, pubsubMaxSubscriptionsPerRpc: 64_000}), {
-    maxTopicBytesPerPeer: 64 * 1024 * 1024,
-    decodeRpcLimits: {...GOSSIPSUB_DEFAULT_DECODE_RPC_LIMITS, maxSubscriptions: 64_000}
+  assert.deepEqual(gossipsubSubscriptionLimits({pubsubMaxTopicBytesPerPeer: 16 * 1024 * 1024, pubsubMaxSubscriptionsPerRpc: 16_000}), {
+    maxTopicBytesPerPeer: 16 * 1024 * 1024,
+    decodeRpcLimits: {...GOSSIPSUB_DEFAULT_DECODE_RPC_LIMITS, maxSubscriptions: 16_000}
   })
   // Unset values leave gossipsub's own defaults in place.
   assert.deepEqual(gossipsubSubscriptionLimits({}), {decodeRpcLimits: GOSSIPSUB_DEFAULT_DECODE_RPC_LIMITS})
 })
 
-test('gossipsub subscription limits: config defaults to 64 MiB and 64,000 and rejects bad values', () => {
-  if (!process.env.VOTES_PUBSUB_MAX_TOPIC_BYTES_PER_PEER) assert.equal(config.votes.pubsubMaxTopicBytesPerPeer, 64 * 1024 * 1024)
-  if (!process.env.VOTES_PUBSUB_MAX_SUBSCRIPTIONS_PER_RPC) assert.equal(config.votes.pubsubMaxSubscriptionsPerRpc, 64_000)
+test('gossipsub subscription limits: config defaults to 8 MiB and 8,000 and rejects bad values', () => {
+  if (!process.env.VOTES_PUBSUB_MAX_TOPIC_BYTES_PER_PEER) assert.equal(config.votes.pubsubMaxTopicBytesPerPeer, 8 * 1024 * 1024)
+  if (!process.env.VOTES_PUBSUB_MAX_SUBSCRIPTIONS_PER_RPC) assert.equal(config.votes.pubsubMaxSubscriptionsPerRpc, 8_000)
   // Compose forwards unset host variables as empty strings, which must mean "the default".
   for (const value of [undefined, '', '  ']) assert.equal(parsePositiveInteger('X', value, 7), 7)
   assert.equal(parsePositiveInteger('X', ' 1048576 ', 7), 1048576)
