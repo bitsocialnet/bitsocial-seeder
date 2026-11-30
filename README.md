@@ -282,6 +282,9 @@ VOTES_DATASTORE_PATH=/data/votes-datastore
 VOTES_DATA_PATH=/data/votes-cache
 VOTES_FETCH_MAX_STREAMS=256
 VOTES_UPDATE_CONCURRENCY=8
+# How many of one peer's pubsub topics the votes node remembers; see "Votes pubsub topic limits"
+VOTES_PUBSUB_MAX_TOPIC_BYTES_PER_PEER=67108864
+VOTES_PUBSUB_MAX_SUBSCRIPTIONS_PER_RPC=64000
 # util.inspect depth for object logging (unset = Node's util.inspect default)
 DEBUG_DEPTH=6
 ```
@@ -302,6 +305,27 @@ The bundled voting library exposes the live references used by GC. Keep
 never share it with another process or application: GC cannot account for their references.
 This is retention cleanup, not a disk quota; live state and blocks used within the grace
 period can still grow, so operators should monitor disk space.
+
+### Votes pubsub topic limits
+
+The votes node remembers which pubsub topics each connected peer follows, and only publishes
+to a peer on topics it remembers. Two limits cap how many it remembers per peer. Both drop the
+excess silently: nothing is logged, and that peer simply gets no messages from this seeder on
+the forgotten topics.
+
+| variable | default | what it limits |
+|---|---|---|
+| `VOTES_PUBSUB_MAX_TOPIC_BYTES_PER_PEER` | `67108864` (64 MiB) | Memory spent on one peer's topics. A topic costs its name's length plus about 1 KiB, so 64 MiB is about 64,000 topics. Subscriptions past the budget are ignored. |
+| `VOTES_PUBSUB_MAX_SUBSCRIPTIONS_PER_RPC` | `64000` | Subscriptions accepted in one message. A peer announces all its topics in a single message when it connects, and a message over the limit is dropped whole, so that peer is known for none of its topics. |
+
+To size them, take the largest number of topics you expect one peer to follow: set the second
+variable to that number and the first to that number times 1,100. Raise them together, because
+the lower of the two decides. The byte budget is an upper bound per connected peer, not memory
+reserved up front. Without these settings gossipsub allows about 1,000 topics per peer by bytes
+and 5,000 per message.
+
+These limits cover what this seeder remembers about other peers. How many of the seeder's own
+topics other nodes remember is decided by those nodes.
 
 ### Public seeder defaults
 
