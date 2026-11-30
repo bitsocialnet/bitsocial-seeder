@@ -440,7 +440,7 @@ The seeder logs through [`@pkcprotocol/pkc-logger`](https://www.npmjs.com/packag
 
 That is the time, the namespace (which part printed it), the tags (what it is about) and the message. In a terminal the time is replaced by the time since the previous line, at the end (`+2ms`).
 
-All of it is written to **stderr**. `docker compose logs` and `docker logs bitsocial-seeder` show stderr, so nothing changes there. If you redirect the output of `node start.ts` to a file yourself, redirect stderr (`2> seeder.log`, or `> seeder.log 2>&1`).
+The seeder's own lines are written to **stderr**. The bundled daemon's output, relayed with the `[bitsocial daemon]` prefix, is written to **stdout**. `docker compose logs` and `docker logs bitsocial-seeder` show both, so nothing changes there. If you redirect the output of `node start.ts` to a file yourself, redirect both: `> seeder.log 2>&1`.
 
 **What prints by default.** The log and error lines of three families, and none of their trace lines:
 

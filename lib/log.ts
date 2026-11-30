@@ -33,7 +33,9 @@ export const buildDebugNamespaces = (operatorDebug?: string) => {
   const enabling = operator.filter(pattern => !pattern.startsWith('-'))
   const defaults = DEFAULT_LOG_FAMILIES.flatMap(family => enabling.some(pattern => namesFamily(pattern, family))
     ? [`${family}:*`]
-    : [`${family}:*`, `-${family}:*:trace`])
+    // Both spellings: pkc-logger prints a trace line under `<namespace>:trace`, and failing
+    // that under `<family>:trace`, which `<family>:*` would otherwise let through.
+    : [`${family}:*`, `-${family}:*:trace`, `-${family}:trace`])
   return [...defaults, ...operator].join(',')
 }
 
@@ -51,7 +53,7 @@ PkcLogger.enable(buildDebugNamespaces(operatorDebug))
 // The environment for a process the seeder starts (the bundled daemon, the bitsocial CLI):
 // DEBUG is what the operator set, or absent, never the seeder's own default. Otherwise the
 // seeder's namespaces would replace the daemon's own default and change what it prints.
-export const childProcessEnv = (extra: NodeJS.ProcessEnv = {}, debug = operatorDebug): NodeJS.ProcessEnv => {
+export const childProcessEnv = (extra: NodeJS.ProcessEnv = {}, {debug}: {debug?: string} = {debug: operatorDebug}): NodeJS.ProcessEnv => {
   const env: NodeJS.ProcessEnv = {...process.env, ...extra}
   if (debug === undefined) {
     delete env.DEBUG
