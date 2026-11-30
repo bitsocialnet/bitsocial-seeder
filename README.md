@@ -50,6 +50,14 @@ some-community.bso queueing pubsub routing provide bafkrei...
 some-community.bso pinned Qm... in 1.2s
 ```
 
+**Browsers:** the Docker setup makes the seeder reachable from browsers by itself, as long as the machine has a public IP and your provider's firewall lets the ports in. Open inbound **TCP and UDP 4001**, **TCP 80 and 443**, and **UDP 443**, on IPv4 and IPv6. If your VPS offers IPv6, configure it on the host before you start. After a few minutes the log says which it is:
+
+```
+reachability: browsers can reach this seeder: should be able to connect over WSS (...)
+```
+
+You can ask at any time with `docker compose exec bitsocial-seeder npx bitsocial reachability status --pkcOptions.dataPath /data/bitsocial`. See [Reachability from browsers](#reachability-from-browsers) for what happens automatically, the one optional host command, and what to do when the line says browsers cannot connect.
+
 That's it — you're seeding. The container bundles its own Bitsocial daemon (Kubo IPFS + PKC), discovers communities from the official [5chan](https://github.com/bitsocialnet/lists/tree/master/5chan-directories) and [Seedit](https://github.com/bitsocialnet/lists/tree/master/seedit-directories) directory sources, and pins their content. It re-reads both sources on the normal discovery interval, so communities added to either directory are seeded without another `bitsocial-seeder` upgrade.
 
 It also seeds the [5chan directory votes](#seed-pubsub-votes-directory-contests) by default, so you will see votes lines alongside the community ones:
@@ -91,6 +99,8 @@ bitsocial-seeder
 ```
 
 Same environment variables as the Docker image. Reuses an already-running Bitsocial daemon when one is reachable, otherwise starts the bundled one.
+
+Browser reachability is not set up automatically here. With the bundled daemon, start the seeder with `SEEDER_REACHABILITY_SETUP=true`; with your own daemon, run `bitsocial reachability setup` on its machine. See [Reachability from browsers](#reachability-from-browsers).
 
 Use npm 11 for npm installs and local development. The published package includes
 `npm-shrinkwrap.json` to preserve its tested security fixes;
@@ -206,12 +216,136 @@ So on a votes-only seeder:
 | `COMMUNITY_LIST_SOURCES=none` | the switch |
 | `KUBO_RPC_URL` | **optional, still useful** — the public-IP borrow and the browser pre-warm hint above, both best-effort and polled |
 | `PKC_RPC_URL`, `IPFS_GATEWAY_URL` | unused |
-| `SEEDER_DAEMON_AUTOSTART`, `SEEDER_DAEMON_DATA_PATH`, `SEEDER_DAEMON_LOG_PATH`, `SEEDER_DAEMON_READY_*` | never consulted |
+| `SEEDER_DAEMON_AUTOSTART`, `SEEDER_DAEMON_DATA_PATH`, `SEEDER_DAEMON_LOG_PATH`, `SEEDER_DAEMON_READY_*`, `SEEDER_REACHABILITY_SETUP` | never consulted |
 | `VOTES_*` | the configuration that matters |
 
 Only `VOTES_LIBP2P_TCP_PORT` and `VOTES_LIBP2P_WS_PORT` need to be open inbound. Keep `network_mode: host` (the compose default on Linux) even with no daemon: it publishes those two ports *and* lets the container reach a host Kubo on `127.0.0.1`, which bridge networking would not.
 
 If you are switching an existing seeder to votes-only, the bundled daemon's data directory is left behind and is safe to delete once nothing is seeding communities — `/data/bitsocial` and `/data/logs` inside the volume, per `SEEDER_DAEMON_DATA_PATH` / `SEEDER_DAEMON_LOG_PATH`.
+
+## Reachability from browsers
+
+A seeder that only other kubo nodes can dial does nothing for people using Bitsocial in a browser. Browsers cannot open plain TCP or QUIC connections. They can dial a node in two ways:
+
+- **WebSocket Secure (WSS)**, which needs a certificate browsers trust.
+- **WebTransport**, which runs over UDP and needs no certificate authority.
+
+All of this belongs to the bundled daemon's kubo node and is managed by `bitsocial reachability` in [bitsocial-cli](https://github.com/bitsocialnet/bitsocial-cli/blob/master/docs/reachability.md). The seeder does not issue certificates or edit the kubo config itself. It runs that command for you and reports the result in its log.
+
+### What you get, and what each part needs
+
+| Address | How it works | Needs |
+|---|---|---|
+| WSS through **AutoTLS** | kubo gets a certificate for a name under `libp2p.direct` and serves WSS on its own swarm port | A public IP and inbound TCP 4001. Nothing else. |
+| WSS on the machine's **own IP** | A Let's Encrypt certificate for the IP address, served by a Caddy that bitsocial-cli downloads and runs | Inbound TCP 80 and 443, and [permission to use port 443](#letting-the-seeder-use-port-443) |
+| **WebTransport** on UDP 4001 | kubo's default | Inbound UDP 4001 |
+| **WebTransport** on UDP 443 | An extra kubo listener | Inbound UDP 443, and [permission to use port 443](#letting-the-seeder-use-port-443) |
+
+One working WSS address is enough for browsers. The two WSS addresses exist because they fail for different reasons:
+
+- AutoTLS depends on the public `libp2p.direct` service, which nobody has committed to running. It was down from 2026-10-31 ([p2p-forge#97](https://github.com/ipshipyard/p2p-forge/issues/97)), and for that time every AutoTLS address stopped resolving. It also never registers for a node behind NAT.
+- The address on the machine's own IP depends only on Let's Encrypt, but it needs port 443.
+
+UDP 443 matters for a similar reason: some consumer ISPs drop IPv4 UDP to port 4001, and none we tested filter UDP 443 because HTTP/3 uses it ([pkc-js#475](https://github.com/pkcprotocol/pkc-js/issues/475)).
+
+### What Docker Compose does automatically
+
+`docker-compose.yml` sets `SEEDER_REACHABILITY_SETUP=true`. On every start, once the bundled daemon is ready and before the seeder joins any pubsub topic, the seeder runs `bitsocial reachability setup --non-interactive`. Setup:
+
+- keeps kubo's AutoTLS address;
+- tries to add the WSS address on the machine's own IP and the UDP 443 WebTransport listener;
+- asks the router for port forwards over UPnP when the machine is behind NAT.
+
+Running it accepts the [Let's Encrypt Subscriber Agreement](https://letsencrypt.org/repository/); no email address is sent. It is safe to run on every start: a rerun keeps what is already set up and only adds or repairs. Its output appears in the seeder log prefixed with `[bitsocial reachability setup]`, followed by how it ended. Whatever the outcome, the seeder keeps running.
+
+On a fresh VPS with a public IP and no further steps, the AutoTLS address works and the parts on port 443 are skipped. That is a working seeder for browsers. Add port 443 to make it hold up when `libp2p.direct` is down or a visitor's network filters UDP 4001.
+
+Set `SEEDER_REACHABILITY_SETUP=false` on the host to turn the automatic step off:
+
+```sh
+SEEDER_REACHABILITY_SETUP=false docker compose up -d
+```
+
+It is never run for a daemon the seeder did not start (set that one up with its own `bitsocial reachability setup`), and never on a [votes-only seeder](#run-a-votes-only-seeder), which runs no daemon. The votes node gets its own AutoTLS address by itself.
+
+### Letting the seeder use port 443
+
+Ports below 1024 are reserved on Linux, and the container runs as a non-root user. Run this once on the host, then restart the container:
+
+```sh
+sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443
+echo 'net.ipv4.ip_unprivileged_port_start=443' | sudo tee /etc/sysctl.d/99-bitsocial-seeder.conf
+docker compose restart
+```
+
+The first line applies it now, the second keeps it across reboots. The setting lets any program on the host listen on ports 443 and above (80 stays reserved), and it reaches the container because the compose file uses `network_mode: host`.
+
+Adding `cap_add: [NET_BIND_SERVICE]` to the compose file, which bitsocial-cli suggests for Docker, does **not** work with this image: Docker grants added capabilities only to a process running as root. When setup is refused port 443, the seeder log prints the command above.
+
+### Firewall
+
+Allow these inbound in your provider's firewall, and in `ufw` or `firewalld` if the host runs one, for both IPv4 and IPv6:
+
+| Port | For |
+|---|---|
+| TCP 4001, UDP 4001 | kubo swarm, the AutoTLS WSS address, WebTransport |
+| TCP 80, TCP 443 | The Let's Encrypt certificate for the IP and the WSS address on it |
+| UDP 443 | WebTransport for networks that filter UDP 4001 |
+| TCP 6742, TCP 6743 | The votes node ([votes seeding](#seed-pubsub-votes-directory-contests)) |
+
+Keep the PKC and Kubo RPC ports private to the host.
+
+### Enable IPv6
+
+If your provider offers a routed IPv6 address, use it; it is often a free checkbox. kubo already listens on IPv6, so it announces the address as soon as the host has one. In our tests from a residential connection whose ISP dropped IPv4 UDP 4001, browsers opened a WebTransport session over IPv6 in under half a second where IPv4 timed out.
+
+Assign the provider's address and gateway on the host (netplan, or the provider's cloud-init), then confirm:
+
+```sh
+ip -6 route show default
+ping -6 -c 3 ipv6.google.com
+```
+
+Keep `network_mode: host` in the compose file. A bridged container would also need Docker's own IPv6 networking turned on.
+
+### Check the result
+
+The seeder reads `bitsocial reachability status` a couple of minutes after the daemon is ready, then every five minutes until it has an answer, then hourly. It logs the result once and again only when it changes:
+
+```
+reachability: browsers can reach this seeder: should be able to connect over WSS (a handshake from this machine succeeded through ...)
+reachability: desktop nodes (kubo/helia) can connect (AutoNAT reached ...)
+reachability: browser addresses announced: /ip4/.../tcp/443/tls/sni/.../ws, /dns4/....libp2p.direct/tcp/4001/tls/ws (AutoTLS)
+reachability: certificate for ... expires ... (140 h left)
+```
+
+When browsers cannot connect, or only partly, the first line says so and `reachability: what to do` lines follow with the fixes bitsocial-cli suggests. `not known yet` is normal for the first minutes: kubo needs peers before its reachability can be tested.
+
+For the full picture, including whether each requirement is met:
+
+```sh
+docker compose exec bitsocial-seeder npx bitsocial reachability status --pkcOptions.dataPath /data/bitsocial
+```
+
+The check is a handshake made from the seeder's own machine, so it cannot see a provider firewall. `browsers can reach` means they should be able to. The proof is a test from another network: `setup` prints a `curl` command for that.
+
+To see the addresses kubo announces:
+
+```sh
+docker compose exec bitsocial-seeder sh -c 'IPFS_PATH=/data/bitsocial/.bitsocial-cli.ipfs node_modules/kubo/kubo/ipfs id'
+```
+
+Browser-dialable addresses are the ones ending in `/tls/ws` or `/tls/sni/.../ws`, and the `/webtransport/certhash/...` ones. A seeder that lists none of them is invisible to browsers.
+
+### Your own domain or reverse proxy
+
+The automatic step only covers the certificate for the IP. If port 443 is already taken by a web server, or you want an address on your own domain, run setup by hand with `--domain` or `--announce`:
+
+```sh
+docker compose exec bitsocial-seeder npx bitsocial reachability setup --domain node.example --pkcOptions.dataPath /data/bitsocial
+```
+
+The automatic rerun on later starts keeps those choices. The [bitsocial-cli reachability guide](https://github.com/bitsocialnet/bitsocial-cli/blob/master/docs/reachability.md) covers these paths, Tailscale Funnel for nodes behind NAT, and troubleshooting.
 
 ## Configuration
 
@@ -248,6 +382,11 @@ PUBSUB_ROUTING_PROVIDE_INTERVAL_MS=21600000
 SEEDER_DAEMON_AUTOSTART=true
 SEEDER_DAEMON_DATA_PATH=/data/bitsocial
 SEEDER_DAEMON_LOG_PATH=/data/logs
+# Run "bitsocial reachability setup" against the bundled daemon on every start; see
+# "Reachability from browsers". Default false; docker-compose.yml sets true
+SEEDER_REACHABILITY_SETUP=false
+# How long that setup may take before it is stopped; default 10 minutes
+SEEDER_REACHABILITY_SETUP_TIMEOUT_MS=600000
 # How long to wait for an autostarted daemon's RPCs to come up, and how long they must
 # stay up before the daemon counts as ready
 SEEDER_DAEMON_READY_TIMEOUT_MS=120000
@@ -285,9 +424,26 @@ VOTES_UPDATE_CONCURRENCY=8
 # How many of one peer's pubsub topics the votes node remembers; see "Votes pubsub topic limits"
 VOTES_PUBSUB_MAX_TOPIC_BYTES_PER_PEER=67108864
 VOTES_PUBSUB_MAX_SUBSCRIPTIONS_PER_RPC=64000
-# util.inspect depth for object logging (unset = Node's util.inspect default)
+# How deep nested objects are printed in the seeder's own log lines (unset = Node's
+# util.inspect default). It has no effect on the bundled daemon's log
 DEBUG_DEPTH=6
 ```
+
+### The bundled daemon's log
+
+The daemon's output appears in the seeder log prefixed with `[bitsocial daemon]`. The daemon also writes its own detailed log under `SEEDER_DAEMON_LOG_PATH` as rotated JSON lines files (`bitsocial_cli_daemon_<start>.jsonl`), which replaced the plain-text `.log` files in bitsocial-cli 0.20. Read it with `bitsocial logs`:
+
+```sh
+docker compose exec bitsocial-seeder npx bitsocial logs --logPath /data/logs --tail 50
+```
+
+Lines about a community carry its public key as a tag, so one community's history can be picked out:
+
+```sh
+docker compose exec bitsocial-seeder npx bitsocial logs --logPath /data/logs | grep 'publicKey=<key>'
+```
+
+Do not point a second daemon at the same log directory: each daemon keeps the directory within its size limit by deleting the oldest files, which can be the other daemon's.
 
 ### Votes blockstore garbage collection
 
@@ -378,7 +534,7 @@ Recommended starting point:
 - CPU: 2 vCPU.
 - Memory: 4 GiB can work for a low-cost trial, especially with swap, but 6 GiB or more is the safer target for unattended public seeders. Kubo's [published baseline](https://docs.ipfs.tech/install/command-line/#system-requirements) is 6 GiB memory and 2 CPU cores.
 - Disk: 20 GiB minimum free space for Docker, logs, seeder state, and the IPFS repo; 50 GiB or more is more comfortable for long-running nodes or larger `MAX_COMMUNITIES` values.
-- Network: stable public IPv4 or IPv6 with unrestricted outbound TCP/UDP. Allow inbound Kubo swarm traffic if possible, usually TCP/UDP 4001 with the default Kubo config, but keep PKC and Kubo RPC ports private to the host.
+- Network: a stable public IPv4 address **and** a routed IPv6 address, with unrestricted outbound TCP/UDP. IPv6 is what makes the seeder reachable from browsers on networks that filter UDP 4001, so prefer providers that hand one out. Allow the inbound ports listed under [Firewall](#firewall), and keep PKC and Kubo RPC ports private to the host.
 - Transfer: avoid tiny metered bandwidth caps. Start with at least 1 TB/month included transfer and monitor provider-level bandwidth, not only `ipfs stats bw`.
 
 The compose file ships with memory guardrails: `NODE_OPTIONS: "--max-old-space-size=1024"` caps the seeder's V8 heap (Node's default limit scales with host RAM, and lazy GC otherwise lets a long-running seeder balloon toward ~4 GiB on an 8 GiB host), and `mem_limit: 2g` is a hard container backstop that also covers native/buffer memory.
