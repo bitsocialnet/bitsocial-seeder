@@ -1,11 +1,11 @@
 import pLimit from 'p-limit'
 import {create as createKubo} from 'kubo-rpc-client'
-import {createBsoResolvers} from '@bitsocial/bitsocial-cli/dist/common-utils/resolvers.js'
 import {PubsubVoter, criteriaCid, TOPIC_PREFIX} from '@bitsocial/pubsub-voting'
 import type {Contest, Criteria} from '@bitsocial/pubsub-voting'
 import type {CID} from 'multiformats/cid'
 import config from '../../config.ts'
 import {confirmKuboPublicAddrs, createVotesNode} from './node.ts'
+import {createVotesNameResolvers} from './name-resolvers.ts'
 import {chainClientFactory, checkChainClients} from './chains.ts'
 import {loadVotesCriteria} from './manifest.ts'
 import {describeLiveBundle, describeRootHeartbeat, describeRootRecord, parseGossipMessage} from './wire-log.ts'
@@ -193,11 +193,9 @@ const ensureVoter = async () => {
   voter = new PubsubVoter({
     helia,
     chains: chainClientFactory,
-    // The same .bso resolvers the daemon's pkc-js uses (bitsocial-cli's default provider
-    // list unless VOTES_ETH_RPC_URLS overrides): votes carry community names, and a bundle
-    // whose name cannot be verified is never counted, so a seeder without working
-    // resolvers serves next to nothing.
-    nameResolvers: createBsoResolvers(config.votes.ethRpcUrls),
+    // Votes carry community names, and a bundle whose name cannot be verified is never
+    // counted, so a seeder without working resolvers serves next to nothing.
+    nameResolvers: createVotesNameResolvers(config.votes.ethRpcUrls),
     dataPath: config.votes.dataPath,
     httpRouterUrls: config.votes.httpRouterUrls
   })
