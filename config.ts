@@ -121,14 +121,17 @@ export default {
     // topic costs its string length plus about 1 KiB, and subscriptions past the budget are
     // ignored without an error: this node then never publishes to that peer on those topics.
     // gossipsub's own default is 1 MiB (about 1,000 topics per peer); a seeder meets peers
-    // that follow far more, so the default here is 64 MiB (about 64,000 topics per peer).
+    // that follow far more, so the default here is 8 MiB (about 8,000 topics per peer), the
+    // value pkc-js uses for its clients. Not higher by default: the node is public, peer ids
+    // are free, and every connected peer may fill its budget, so the budget times the number
+    // of connections has to stay well under the heap cap.
     // It is an upper bound per connected peer, not memory reserved up front.
-    pubsubMaxTopicBytesPerPeer: parsePositiveInteger('VOTES_PUBSUB_MAX_TOPIC_BYTES_PER_PEER', process.env.VOTES_PUBSUB_MAX_TOPIC_BYTES_PER_PEER, 64 * 1024 * 1024),
+    pubsubMaxTopicBytesPerPeer: parsePositiveInteger('VOTES_PUBSUB_MAX_TOPIC_BYTES_PER_PEER', process.env.VOTES_PUBSUB_MAX_TOPIC_BYTES_PER_PEER, 8 * 1024 * 1024),
     // How many subscriptions one inbound gossipsub message may carry. A peer announces all
     // its topics in a single message on connect, and gossipsub drops the WHOLE message past
     // this limit (default 5,000), so such a peer is known for none of its topics whatever
-    // the byte budget above is. Kept in step with that budget: 64,000.
-    pubsubMaxSubscriptionsPerRpc: parsePositiveInteger('VOTES_PUBSUB_MAX_SUBSCRIPTIONS_PER_RPC', process.env.VOTES_PUBSUB_MAX_SUBSCRIPTIONS_PER_RPC, 64_000)
+    // the byte budget above is. Kept in step with that budget: 8,000.
+    pubsubMaxSubscriptionsPerRpc: parsePositiveInteger('VOTES_PUBSUB_MAX_SUBSCRIPTIONS_PER_RPC', process.env.VOTES_PUBSUB_MAX_SUBSCRIPTIONS_PER_RPC, 8_000)
   },
   updateCheck: {
     enabled: process.env.SEEDER_UPDATE_CHECK_ENABLED !== 'false',
