@@ -6,6 +6,7 @@ import {
   PORT_443_HOST_COMMAND,
   reachabilityArgs,
   readReachability,
+  runCommand,
   runReachabilitySetup,
   watchReachability
 } from '../lib/reachability.ts'
@@ -212,4 +213,42 @@ test('reachability: the watcher stops during its first delay when the seeder shu
   abortController.abort()
   await watching
   assert.equal(reads, 0)
+})
+
+// A CLI that leaves a descendant holding its stdout and stderr: the descendant outlives the
+// kill, so the pipes stay open and 'close' is not emitted until the descendant ends too.
+const cliLeavingADescendant = `
+  const {spawn} = require('node:child_process')
+  spawn(process.execPath, ['-e', 'setTimeout(() => {}, 8000)'], {stdio: 'inherit'})
+  console.log('descendant started')
+  setTimeout(() => {}, 60000)
+`
+
+test('reachability: a command that times out returns even when a descendant keeps its output pipes open', async () => {
+  const lines: string[] = []
+  const startedAt = Date.now()
+  const result = await runCommand(process.execPath, ['-e', cliLeavingADescendant], {timeoutMs: 1000, killGraceMs: 200, onLine: line => lines.push(line)})
+  const elapsedMs = Date.now() - startedAt
+  assert.equal(result.timedOut, true)
+  assert.ok(elapsedMs < 4000, `returned after ${elapsedMs} ms, which means it waited for the descendant`)
+  assert.deepEqual(lines, ['descendant started'])
+})
+
+test('reachability: a command that cannot be started is reported once', async () => {
+  const lines: string[] = []
+  const result = await runCommand('/nonexistent/bitsocial-seeder-test-binary', [], {timeoutMs: 5000, onLine: line => lines.push(line)})
+  assert.equal(result.code, null)
+  assert.equal(result.timedOut, false)
+  assert.match(result.stderr, /ENOENT/)
+  assert.equal(result.stderr.match(/ENOENT/g)?.length, 1)
+})
+
+test('reachability: kept output is bounded to its last part while every line is still relayed', async () => {
+  let relayed = 0
+  const script = `for (let i = 0; i < 2000; i++) console.log(String(i).padStart(99, '0'))`
+  const result = await runCommand(process.execPath, ['-e', script], {timeoutMs: 20000, maxOutputChars: 10_000, onLine: () => relayed++})
+  assert.equal(result.code, 0)
+  assert.equal(relayed, 2000)
+  assert.equal(result.stdout.length, 10_000)
+  assert.ok(result.stdout.endsWith(`${'1999'.padStart(99, '0')}\n`))
 })

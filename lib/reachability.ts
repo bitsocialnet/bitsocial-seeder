@@ -28,15 +28,30 @@ export const reachabilityArgs = (command: string, {dataPath, extra = []}: {dataP
   ...(dataPath ? ['--pkcOptions.dataPath', dataPath] : [])
 ]
 
-const runBitsocialCli: RunCli = (args, {timeoutMs, onLine}) => new Promise(resolve => {
-  const child = spawn(process.execPath, [bitsocialBinPath(), ...args], {
-    env: {...process.env, KUBO_RPC_URL: config.kuboRpcUrl, IPFS_GATEWAY_URL: config.ipfsGatewayUrl},
-    stdio: ['ignore', 'pipe', 'pipe']
-  })
+// How much of each of stdout and stderr is kept for the caller. Every line still reaches
+// `onLine`; this only bounds what a very chatty command can make the seeder hold in memory.
+const MAX_OUTPUT_CHARS = 1024 * 1024
+// How long after the kill to wait for the output pipes to close before returning anyway.
+const KILL_GRACE_MS = 5000
+
+type RunCommandOptions = {env?: NodeJS.ProcessEnv, timeoutMs: number, onLine?: (line: string) => void, killGraceMs?: number, maxOutputChars?: number}
+
+// Runs a command to its end, or to `timeoutMs`. Exported for its tests only.
+//
+// 'close' is only emitted once the output pipes are closed, and a descendant of the command
+// that inherited them keeps them open after the command itself was killed. So after a timeout
+// this waits `killGraceMs` for 'close' and then returns regardless, dropping the pipes. The
+// caller runs before community seeding starts, and must never wait on a process it does not
+// own. Such a descendant is not killed: only the command itself is.
+export const runCommand = (file: string, args: string[], {env, timeoutMs, onLine, killGraceMs = KILL_GRACE_MS, maxOutputChars = MAX_OUTPUT_CHARS}: RunCommandOptions) => new Promise<CliResult>(resolve => {
+  const child = spawn(file, args, {env, stdio: ['ignore', 'pipe', 'pipe']})
   let stdout = ''
   let stderr = ''
   let pending = ''
   let timedOut = false
+  let finished = false
+  let graceTimer: NodeJS.Timeout | undefined
+  const keepEnd = (text: string) => text.length > maxOutputChars ? text.slice(-maxOutputChars) : text
   const emitLines = (chunk: string) => {
     if (!onLine) {
       return
@@ -49,29 +64,45 @@ const runBitsocialCli: RunCli = (args, {timeoutMs, onLine}) => new Promise(resol
     }
   }
   child.stdout.on('data', chunk => {
-    stdout += chunk
+    stdout = keepEnd(stdout + chunk)
     emitLines(String(chunk))
   })
   child.stderr.on('data', chunk => {
-    stderr += chunk
+    stderr = keepEnd(stderr + chunk)
     emitLines(String(chunk))
   })
-  const timer = setTimeout(() => {
-    timedOut = true
-    child.kill('SIGKILL')
-  }, timeoutMs)
   const finish = (code: number | null) => {
+    if (finished) {
+      return
+    }
+    finished = true
     clearTimeout(timer)
+    clearTimeout(graceTimer)
     if (onLine && pending) {
       onLine(pending)
     }
     resolve({code, stdout, stderr, timedOut})
   }
+  const timer = setTimeout(() => {
+    timedOut = true
+    child.kill('SIGKILL')
+    graceTimer = setTimeout(() => {
+      child.stdout.destroy()
+      child.stderr.destroy()
+      finish(child.exitCode)
+    }, killGraceMs)
+  }, timeoutMs)
   child.once('error', error => {
-    stderr += error.message
+    stderr = keepEnd(stderr + error.message)
     finish(null)
   })
   child.once('close', code => finish(code))
+})
+
+const runBitsocialCli: RunCli = (args, {timeoutMs, onLine}) => runCommand(process.execPath, [bitsocialBinPath(), ...args], {
+  env: {...process.env, KUBO_RPC_URL: config.kuboRpcUrl, IPFS_GATEWAY_URL: config.ipfsGatewayUrl},
+  timeoutMs,
+  onLine
 })
 
 // What the host needs before anything in the container may bind port 443. bitsocial-cli's own
