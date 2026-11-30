@@ -16,6 +16,17 @@ if (!Number.isSafeInteger(blockstoreGcGraceMs) || blockstoreGcGraceMs < 0) {
   throw new Error('VOTES_BLOCKSTORE_GC_GRACE_MS must be a non-negative integer (0 disables GC)')
 }
 
+// A whole number of at least 1, or the default when the variable is unset or empty.
+export const parsePositiveInteger = (name: string, value: string | undefined, defaultValue: number) => {
+  const normalized = value?.trim()
+  if (!normalized) return defaultValue
+  const parsed = Number(normalized)
+  if (!/^\d+$/.test(normalized) || !Number.isSafeInteger(parsed) || parsed < 1) {
+    throw new Error(`${name} must be a positive integer`)
+  }
+  return parsed
+}
+
 export const defaultCommunityListSources = [
   'https://api.github.com/repos/bitsocialnet/lists/contents/5chan-directories?ref=master',
   'https://api.github.com/repos/bitsocialnet/lists/contents/seedit-directories?ref=master'
@@ -105,7 +116,19 @@ export default {
     // cold join (63 concurrent checkpoint pulls) — raise it on a public seeder.
     fetchMaxStreams: Number(process.env.VOTES_FETCH_MAX_STREAMS || 256),
     // How many contests cold-join concurrently on reconcile.
-    updateConcurrency: Number(process.env.VOTES_UPDATE_CONCURRENCY || 8)
+    updateConcurrency: Number(process.env.VOTES_UPDATE_CONCURRENCY || 8),
+    // How much memory gossipsub may spend remembering ONE peer's topic subscriptions. Each
+    // topic costs its string length plus about 1 KiB, and subscriptions past the budget are
+    // ignored without an error: this node then never publishes to that peer on those topics.
+    // gossipsub's own default is 1 MiB (about 1,000 topics per peer); a seeder meets peers
+    // that follow far more, so the default here is 64 MiB (about 64,000 topics per peer).
+    // It is an upper bound per connected peer, not memory reserved up front.
+    pubsubMaxTopicBytesPerPeer: parsePositiveInteger('VOTES_PUBSUB_MAX_TOPIC_BYTES_PER_PEER', process.env.VOTES_PUBSUB_MAX_TOPIC_BYTES_PER_PEER, 64 * 1024 * 1024),
+    // How many subscriptions one inbound gossipsub message may carry. A peer announces all
+    // its topics in a single message on connect, and gossipsub drops the WHOLE message past
+    // this limit (default 5,000), so such a peer is known for none of its topics whatever
+    // the byte budget above is. Kept in step with that budget: 64,000.
+    pubsubMaxSubscriptionsPerRpc: parsePositiveInteger('VOTES_PUBSUB_MAX_SUBSCRIPTIONS_PER_RPC', process.env.VOTES_PUBSUB_MAX_SUBSCRIPTIONS_PER_RPC, 64_000)
   },
   updateCheck: {
     enabled: process.env.SEEDER_UPDATE_CHECK_ENABLED !== 'false',
