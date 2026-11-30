@@ -42,7 +42,7 @@ test('the bin shim runs start.ts, which exits cleanly when both communities and 
         timeout: 60_000
       }
     )
-    assert.match(result.stdout, /nothing to seed/)
+    assert.match(result.stderr, /nothing to seed/)
     assert.equal(result.status, 0, `stdout:\n${result.stdout}\nstderr:\n${result.stderr}`)
   }
   finally {

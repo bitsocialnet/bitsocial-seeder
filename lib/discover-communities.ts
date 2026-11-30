@@ -3,6 +3,7 @@ import {createHash, randomUUID} from 'node:crypto'
 import {db} from './db.ts'
 import {extractCommunityEntries, fetchCommunityListSource, getCommunityKey} from './utils.ts'
 import seederStateModule from './seeder-state.ts'
+import {log} from './log.ts'
 import 'dotenv/config'
 
 const seederState = seederStateModule as {communitiesSeeding?: any[]; discoveryCompleted?: boolean}
@@ -27,7 +28,7 @@ const fetchConfiguredCommunityLists = async (sources: string[], cache: any[], la
       cache[i] = communityList
     }
     else {
-      console.log(`failed getting ${label} communities to monitor (${i + 1} of ${promises.length}): ${reason}`)
+      log.discover.error(`failed getting ${label} communities to monitor (${i + 1} of ${promises.length}): ${reason}`)
     }
   }
 
@@ -70,7 +71,7 @@ export const discoverCommunitiesFromLists = async () => {
   const publicSourceCount = config.seeding.communityListSources.length
   const extraSourceCount = config.seeding.communityExtraListSources.length
   const extraSummary = extraSourceCount > 0 ? ` and ${extraSourceCount} extra list sources` : ''
-  console.log(`discovering communities from ${publicSourceCount} list sources${extraSummary}`)
+  log.discover(`discovering communities from ${publicSourceCount} list sources${extraSummary}`)
 
   const fetchedCommunityLists = await fetchConfiguredCommunityLists(
     config.seeding.communityListSources,
@@ -98,5 +99,5 @@ export const discoverCommunitiesFromLists = async () => {
   // completion is tracked separately: a votes-only seeder (zero communities, e.g.
   // COMMUNITY_LIST_SOURCES pointing at an empty local list) must still finish boot.
   seederState.discoveryCompleted = true
-  console.log(`discovered ${communities.length} communities to seed`)
+  log.discover(`discovered ${communities.length} communities to seed`)
 }

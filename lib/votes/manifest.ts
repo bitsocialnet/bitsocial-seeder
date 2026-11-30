@@ -1,3 +1,4 @@
+import {log} from '../log.ts'
 import fs from 'fs'
 import path from 'path'
 import stripJsonComments from 'strip-json-comments'
@@ -47,7 +48,7 @@ export const loadVotesCriteria = async (sources: string[], cache: Criteria[][] =
       cache[i] = result.value
     }
     else {
-      console.log(`failed loading votes manifest source '${sources[i]}': ${result.reason?.message || result.reason}`)
+      log.votes.error(`failed loading votes manifest source '${sources[i]}': ${result.reason?.message || result.reason}`)
     }
   }
   return cache.filter(Boolean).flat()

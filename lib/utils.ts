@@ -1,3 +1,4 @@
+import {log} from './log.ts'
 import {stripHtml} from 'string-strip-html'
 import fs from 'fs'
 import path from 'path'
@@ -60,7 +61,7 @@ const fetchNestedCommunityLists = async (source: string, entries: any[]) => {
       communities.push(...extractCommunityEntries(result.value))
     }
     else {
-      console.log(`failed fetching community list '${entry.download_url}' from '${source}': ${result.reason}`)
+      log.discover.error(`failed fetching community list '${entry.download_url}' from '${source}': ${result.reason}`)
     }
   }
   return {
@@ -83,7 +84,7 @@ export const fetchCommunityListSource = async (source: string): Promise<any> => 
     return JSON.parse(fs.readFileSync(source, 'utf8'))
   }
 
-  console.log(`fetching community list source '${source}'`)
+  log.discover(`fetching community list source '${source}'`)
   let list
   try {
     list = await fetchJson(source)

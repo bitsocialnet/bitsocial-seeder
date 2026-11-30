@@ -1,3 +1,5 @@
+import {log as defaultLog} from '../log.ts'
+import type {Logger} from '../log.ts'
 import fs from 'fs'
 import path from 'path'
 import {randomBytes} from 'crypto'
@@ -166,7 +168,7 @@ export const gossipsubSubscriptionLimits = ({pubsubMaxTopicBytesPerPeer, pubsubM
   }
 })
 
-export const createVotesNode = async ({votesConfig, log = console.log}: {votesConfig: any, log?: (message: string) => void}) => {
+export const createVotesNode = async ({votesConfig, log = defaultLog.votes}: {votesConfig: any, log?: Logger}) => {
   const {listenHost, tcpPort, wsPort, httpRouterUrls, fetchMaxStreams, peerKeyPath, blockstorePath, datastorePath} = votesConfig
   const listen = [`/ip4/${listenHost}/tcp/${tcpPort}`]
   if (wsPort) {
@@ -236,7 +238,7 @@ export const createVotesNode = async ({votesConfig, log = console.log}: {votesCo
     peerDiscovery: [bootstrap({list: BOOTSTRAP_PEERS})],
     services
   } as any))
-  log('votes node: waiting for AutoNAT to confirm the public address, then AutoTLS provisions the certificate (a few minutes on first run)')
+  log('node: waiting for AutoNAT to confirm the public address, then AutoTLS provisions the certificate (a few minutes on first run)')
   try {
     await helia.start()
   }
@@ -247,7 +249,7 @@ export const createVotesNode = async ({votesConfig, log = console.log}: {votesCo
     throw error
   }
   helia.libp2p.addEventListener('certificate:provision', () => {
-    log('votes node: AutoTLS certificate provisioned')
+    log('node: AutoTLS certificate provisioned')
   })
   helia.votesBlockstore = votesBlockstore
   return helia

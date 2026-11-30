@@ -1,3 +1,5 @@
+import {log as defaultLog} from './log.ts'
+import type {Logger} from './log.ts'
 import {execFile} from 'node:child_process'
 import fs from 'node:fs/promises'
 import {basename, dirname, parse} from 'node:path'
@@ -132,14 +134,14 @@ export const getExistingDaemonVersionWarning = async ({
   }
 }
 
-export const warnIfExistingDaemonMayBeStale = async ({pkcRpcUrl, logger = console}: {pkcRpcUrl?: string, logger?: Console} = {}) => {
+export const warnIfExistingDaemonMayBeStale = async ({pkcRpcUrl, log = defaultLog.daemon}: {pkcRpcUrl?: string, log?: Logger} = {}) => {
   try {
     const warning = await getExistingDaemonVersionWarning({pkcRpcUrl})
     if (warning) {
-      logger.warn(warning)
+      log.error(warning)
     }
   }
   catch (error: any) {
-    logger.warn(`Using existing bitsocial daemon RPCs. bitsocial-seeder could not verify the external daemon version: ${error?.message || error}`)
+    log.error(`Using existing bitsocial daemon RPCs. bitsocial-seeder could not verify the external daemon version: ${error?.message || error}`)
   }
 }

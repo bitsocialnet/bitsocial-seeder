@@ -7,6 +7,7 @@ import test from 'node:test'
 import {createRequire} from 'node:module'
 import {pathToFileURL} from 'node:url'
 import config, {parsePositiveInteger} from '../config.ts'
+import {captureLog} from './helpers/capture-log.ts'
 import {confirmKuboPublicAddrs, createVotesNode, GOSSIPSUB_DEFAULT_DECODE_RPC_LIMITS, gossipsubSubscriptionLimits, kuboPublicIp4s} from '../lib/votes/node.ts'
 
 const getFreePort = () => new Promise<number>((resolve, reject) => {
@@ -71,7 +72,7 @@ test('createVotesNode persists its identity and can borrow the daemon Kubo publi
   let firstPeerId: string
   const [tcpPort, wsPort] = await Promise.all([getFreePort(), getFreePort()])
   const votesConfig = votesConfigFor(dataDir, tcpPort, wsPort)
-  const helia = await createVotesNode({votesConfig, log: () => {}})
+  const helia = await createVotesNode({votesConfig, log: captureLog().log})
   try {
     firstPeerId = helia.libp2p.peerId.toString()
 
@@ -148,7 +149,7 @@ test('createVotesNode persists its identity and can borrow the daemon Kubo publi
   const [tcpPort2, wsPort2] = await Promise.all([getFreePort(), getFreePort()])
   const restarted = await createVotesNode({
     votesConfig: votesConfigFor(dataDir, tcpPort2, wsPort2),
-    log: () => {}
+    log: captureLog().log
   })
   try {
     assert.equal(restarted.libp2p.peerId.toString(), firstPeerId)

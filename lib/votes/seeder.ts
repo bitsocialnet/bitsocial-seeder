@@ -8,6 +8,7 @@ import {confirmKuboPublicAddrs, createVotesNode} from './node.ts'
 import {createBsoResolvers} from '@bitsocial/bitsocial-cli/dist/common-utils/resolvers.js'
 import {chainClientFactory, checkChainClients} from './chains.ts'
 import {loadVotesCriteria} from './manifest.ts'
+import {errorMessage, log, rootLogger} from '../log.ts'
 import {describeLiveBundle, describeRootHeartbeat, describeRootRecord, parseGossipMessage} from './wire-log.ts'
 
 // Seed pubsub-voting contests: derive every configured directory manifest into criteria
@@ -19,7 +20,10 @@ import {describeLiveBundle, describeRootHeartbeat, describeRootRecord, parseGoss
 // (httpRouterUrls) keeps this peer registered as each contest's provider on the HTTP routers
 // (hourly, debounced on joins and checkpoint changes).
 
-const logErrorMessage = (prefix: string) => (error: any) => console.log(`${prefix} votes error: ${error?.message || error}`)
+const votesLog = log.votes
+// Lines about one contest carry its id as a tag.
+const contestLog = (criteria: Criteria) => votesLog.child({tags: {contestId: String(criteria.contestId)}})
+const logError = (what: string, logger = votesLog) => (error: any) => logger.error(`${what} error: ${errorMessage(error)}`)
 
 type ContestEntry = {contest: Contest, criteria: Criteria, updated: boolean, lastLoggedAt: number}
 
@@ -41,11 +45,11 @@ const addNodeDiagnostics = (helia: any) => {
   const {libp2p} = helia
   libp2p.addEventListener('connection:open', (evt: any) => {
     const {remotePeer, remoteAddr} = evt.detail
-    console.log(`votes conn open: ${remotePeer} via ${remoteAddr} (${libp2p.getConnections().length} conns)`)
+    votesLog(`conn open: ${remotePeer} via ${remoteAddr} (${libp2p.getConnections().length} conns)`)
   })
   libp2p.addEventListener('connection:close', (evt: any) => {
     const {remotePeer, remoteAddr} = evt.detail
-    console.log(`votes conn close: ${remotePeer} via ${remoteAddr} (${libp2p.getConnections().length} conns)`)
+    votesLog(`conn close: ${remotePeer} via ${remoteAddr} (${libp2p.getConnections().length} conns)`)
   })
   const pubsub = libp2p.services.pubsub
   pubsub.addEventListener('subscription-change', (evt: any) => {
@@ -53,7 +57,7 @@ const addNodeDiagnostics = (helia: any) => {
       if (!sub.topic.startsWith(TOPIC_PREFIX)) {
         continue
       }
-      console.log(`votes topic ${sub.subscribe ? 'subscribe' : 'unsubscribe'}: ${evt.detail.peerId} on ${sub.topic} (${pubsub.getSubscribers(sub.topic).length} subscriber(s))`)
+      votesLog(`topic ${sub.subscribe ? 'subscribe' : 'unsubscribe'}: ${evt.detail.peerId} on ${sub.topic} (${pubsub.getSubscribers(sub.topic).length} subscriber(s))`)
     }
   })
   // Live vote bundles are rare and precious — log each one, decoded (who voted for what).
@@ -73,14 +77,14 @@ const addNodeDiagnostics = (helia: any) => {
         return
       }
       lastPeerRoots.set(evt.detail.topic, rootString)
-      console.log(`votes peer root on ${evt.detail.topic} from ${from}: ${describeRootHeartbeat(message.record)}`)
+      votesLog(`peer root on ${evt.detail.topic} from ${from}: ${describeRootHeartbeat(message.record)}`)
     }
     else if (message.kind === 'bundle') {
       describeLiveBundle(message.bundle).then((described) =>
-        console.log(`votes gossip on ${evt.detail.topic} from ${from}: ${described}`))
+        votesLog(`gossip on ${evt.detail.topic} from ${from}: ${described}`))
     }
     else {
-      console.log(`votes gossip on ${evt.detail.topic} from ${from}: unknown message kind (${evt.detail.data.length} bytes)`)
+      votesLog(`gossip on ${evt.detail.topic} from ${from}: unknown message kind (${evt.detail.data.length} bytes)`)
     }
   })
   // The fetch protocol has no serve event, so wrap lookup registration (the voter registers
@@ -91,7 +95,7 @@ const addNodeDiagnostics = (helia: any) => {
   fetchService.registerLookupFunction = (prefix: any, lookup: any) => {
     realRegister(prefix, async (key: any) => {
       const value = await lookup(key)
-      console.log(`votes fetch serve: ${new TextDecoder().decode(key)} → ${value === undefined ? 'no value' : `${value.length} bytes: ${describeRootRecord(value)}`}`)
+      votesLog(`fetch serve: ${new TextDecoder().decode(key)} → ${value === undefined ? 'no value' : `${value.length} bytes: ${describeRootRecord(value)}`}`)
       return value
     })
   }
@@ -140,7 +144,7 @@ const refreshFromKubo = async (helia: any) => {
         .map((addr) => addr.includes('/p2p/') ? addr : `${addr}/p2p/${idString}`)
     )]
     if (addrs.length > 0 && addrs.join(' ') !== kuboBrowserAddrs.join(' ')) {
-      console.log(`votes peers hint: serving Kubo addr(s) ${addrs.join(' ')}`)
+      votesLog(`peers hint: serving Kubo addr(s) ${addrs.join(' ')}`)
     }
     kuboBrowserAddrs = addrs
 
@@ -153,7 +157,7 @@ const refreshFromKubo = async (helia: any) => {
     // Re-confirming an already-confirmed addr is silent inside libp2p (no self:peer:update
     // unless confidence changed), so log on change only — this fires every 5 minutes.
     if (confirmed.length > 0 && confirmed.join(' ') !== kuboConfirmedAddrs.join(' ')) {
-      console.log(`votes node: announcing the daemon Kubo's confirmed public IP(s) on the votes ports: ${confirmed.join(' ')}`)
+      votesLog(`node: announcing the daemon Kubo's confirmed public IP(s) on the votes ports: ${confirmed.join(' ')}`)
     }
     kuboConfirmedAddrs = confirmed
   }
@@ -200,9 +204,12 @@ const ensureVoter = async () => {
     // pubsub-voting supplies itself since 0.7.16.
     nameResolvers: createBsoResolvers(config.votes.ethRpcUrls),
     dataPath: config.votes.dataPath,
-    httpRouterUrls: config.votes.httpRouterUrls
+    httpRouterUrls: config.votes.httpRouterUrls,
+    // The voter logs into the seeder's root, under its own pubsub-voting:* namespaces (the
+    // name resolvers at pubsub-voting:name-resolver:<key>).
+    logger: {instance: rootLogger}
   })
-  console.log(`votes node started, peer ${helia.libp2p.peerId.toString()}, listening ${helia.libp2p.getMultiaddrs().map(String).join(' ')}`)
+  votesLog(`node started, peer ${helia.libp2p.peerId.toString()}, listening ${helia.libp2p.getMultiaddrs().map(String).join(' ')}`)
   // Surface the announced addrs whenever they change — this is where the AutoTLS
   // /dns4/<peerid>.libp2p.direct/.../tls/ws browser-dialable addr shows up once the
   // certificate lands.
@@ -211,7 +218,7 @@ const ensureVoter = async () => {
     const addrs = helia.libp2p.getMultiaddrs().map(String).join(' ')
     if (addrs && addrs !== lastAddrs) {
       lastAddrs = addrs
-      console.log(`votes node addrs: ${addrs}`)
+      votesLog(`node addrs: ${addrs}`)
     }
   })
   return voter
@@ -226,18 +233,18 @@ const logContestUpdate = (entry: ContestEntry) => {
   entry.lastLoggedAt = Date.now()
   const winner = entry.contest.tally?.ranking?.[0]?.community
   const label = winner ? (winner.name || winner.publicKey) : '(no votes yet)'
-  console.log(`votes /${entry.criteria.contestId}/ tally updated, top: ${label}`)
+  contestLog(entry.criteria)(`tally updated, top: ${label}`)
 }
 
 const joinContest = async (cidString: string, criteria: Criteria) => {
   const contest = await voter!.createContest({criteria})
   const entry = {contest, criteria, updated: false, lastLoggedAt: 0}
   contest.on('update', () => logContestUpdate(entry))
-  contest.on('error', logErrorMessage(`/${criteria.contestId}/`))
+  contest.on('error', logError('contest', contestLog(criteria)))
   contestsSeeding.set(cidString, entry)
   await contest.update()
   entry.updated = true
-  console.log(`votes /${criteria.contestId}/ joined (topic ${contest.topic})`)
+  contestLog(criteria)(`joined (topic ${contest.topic})`)
 }
 
 // The reconcile tick: (re)load the manifests, join new contests, leave removed ones, and
@@ -248,7 +255,7 @@ export const votesTick = async () => {
   // Once started, keep collecting even after the last contest leaves; otherwise
   // those blocks would never reach a second sweep after their grace period.
   if (allCriteria.length === 0 && contestsSeeding.size === 0 && !voter) {
-    console.log('no votes contests derived yet')
+    votesLog('no votes contests derived yet')
     return
   }
 
@@ -268,7 +275,7 @@ export const votesTick = async () => {
     }
     await entry.contest.stop()
     contestsSeeding.delete(cidString)
-    console.log(`votes /${entry.criteria.contestId}/ left (dropped from manifest)`)
+    contestLog(entry.criteria)('left (dropped from manifest)')
   }
 
   const joins = []
@@ -280,17 +287,17 @@ export const votesTick = async () => {
         joins.push(updateLimit(async () => {
           await existing.contest.update()
           existing.updated = true
-        }).catch(logErrorMessage(`/${criteria.contestId}/`)))
+        }).catch(logError('contest update', contestLog(criteria))))
       }
       continue
     }
     // Keep the entry on failure: joinContest registered it with updated:false before
     // update(), so the retry branch above re-runs the idempotent update() next tick —
     // deleting it would re-createContest a contest that was never stopped.
-    joins.push(updateLimit(() => joinContest(cidString, criteria)).catch(logErrorMessage(`/${criteria.contestId}/`)))
+    joins.push(updateLimit(() => joinContest(cidString, criteria)).catch(logError('contest join', contestLog(criteria))))
   }
   await Promise.all(joins)
-  console.log(`seeding ${contestsSeeding.size} votes contests`)
+  votesLog(`seeding ${contestsSeeding.size} votes contests`)
 
   const graceMs = config.votes.blockstoreGcGraceMs
   if (graceMs > 0) {
@@ -299,21 +306,21 @@ export const votesTick = async () => {
     const gcVoter = voter as PubsubVoter & {retainsBlock?: (cid: CID) => boolean}
     if (!gcVoter.retainsBlock) {
       if (!warnedGcUnavailable) {
-        console.log('votes blockstore GC unavailable: upgrade @bitsocial/pubsub-voting to a release with retainsBlock(); no blocks will be deleted')
+        votesLog.error('blockstore GC unavailable: upgrade @bitsocial/pubsub-voting to a release with retainsBlock(); no blocks will be deleted')
         warnedGcUnavailable = true
       }
     }
     else {
       await helia.votesBlockstore.collect((cid: CID) => gcVoter.retainsBlock!(cid), graceMs)
         .then(({scanned, removed}: {scanned: number, removed: number}) => {
-          console.log(`votes blockstore GC: scanned ${scanned}, removed ${removed} unreferenced blocks`)
-        }).catch(logErrorMessage('blockstore GC'))
+          votesLog(`blockstore GC: scanned ${scanned}, removed ${removed} unreferenced blocks`)
+        }).catch(logError('blockstore GC'))
     }
   }
 
   // Probe every chain the joined contests verify against; a dead RPC means every incoming
   // vote is silently rejected, so it must be loud in the log (reported on status change).
-  await checkChainClients(allCriteria).catch(logErrorMessage('chain health'))
+  await checkChainClients(allCriteria).catch(logError('chain health'))
 }
 
 // voter.destroy() is what flushes the debounced checkpoint-snapshot write — start.ts awaits
@@ -323,12 +330,12 @@ export const destroyVotesSeeder = async () => {
     await voter?.destroy()
   }
   catch (error) {
-    logErrorMessage('destroy')(error)
+    logError('destroy')(error)
   }
   try {
     await helia?.stop()
   }
   catch (error) {
-    logErrorMessage('destroy')(error)
+    logError('destroy')(error)
   }
 }
