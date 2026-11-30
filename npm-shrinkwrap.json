@@ -9,8 +9,8 @@
       "version": "0.10.17",
       "license": "GPL-3.0-or-later",
       "dependencies": {
-        "@bitsocial/bitsocial-cli": "0.19.148",
-        "@bitsocial/pubsub-voting": "0.7.12",
+        "@bitsocial/bitsocial-cli": "0.20.1",
+        "@bitsocial/pubsub-voting": "0.7.15",
         "@chainsafe/libp2p-noise": "17.0.0",
         "@chainsafe/libp2p-yamux": "8.0.1",
         "@helia/bitswap": "4.0.20",
@@ -29,7 +29,8 @@
         "@libp2p/tcp": "11.0.32",
         "@libp2p/websockets": "10.1.25",
         "@multiformats/multiaddr": "13.0.3",
-        "@pkcprotocol/pkc-js": "0.0.163",
+        "@pkcprotocol/pkc-js": "0.0.167",
+        "@pkcprotocol/pkc-logger": "0.3.1",
         "@russellthehippo/honker-node": "0.4.5",
         "blockstore-fs": "4.0.1",
         "datastore-fs": "12.0.1",
@@ -429,14 +430,14 @@
       }
     },
     "node_modules/@bitsocial/bitsocial-cli": {
-      "version": "0.19.148",
-      "resolved": "https://registry.npmjs.org/@bitsocial/bitsocial-cli/-/bitsocial-cli-0.19.148.tgz",
-      "integrity": "sha512-2y/toLN2GxNJ+FXOML+RgdzAaS75njnMjG2HhqlAEABrqVSfCy08CyyaTDL2mlf/ynU6VCf1a8J80AyuQWgNaQ==",
+      "version": "0.20.1",
+      "resolved": "https://registry.npmjs.org/@bitsocial/bitsocial-cli/-/bitsocial-cli-0.20.1.tgz",
+      "integrity": "sha512-ALc2hUiB0SxHMlLW7cLUFNGRRvnJrfjoaUzHDWRKI3e3FkhJ4PByBKt86BH9ZH9F3ryWijrICLDT749NUeY79g==",
       "hasInstallScript": true,
       "license": "GPL-3.0-or-later",
       "dependencies": {
         "@achingbrain/nat-port-mapper": "4.0.5",
-        "@bitsocial/bso-resolver": "0.0.10",
+        "@bitsocial/bso-resolver": "0.1.0",
         "@libp2p/identify": "4.1.18",
         "@libp2p/noise": "17.0.7",
         "@libp2p/websockets": "10.1.25",
@@ -446,7 +447,8 @@
         "@oclif/plugin-help": "6.2.36",
         "@oclif/plugin-not-found": "3.2.73",
         "@oclif/table": "0.5.1",
-        "@pkcprotocol/pkc-js": "0.0.159",
+        "@pkcprotocol/pkc-js": "0.0.165",
+        "@pkcprotocol/pkc-logger": "0.3.1",
         "dataobject-parser": "1.2.22",
         "decompress": "4.2.1",
         "env-paths": "2.2.1",
@@ -562,9 +564,9 @@
       }
     },
     "node_modules/@bitsocial/bitsocial-cli/node_modules/@pkcprotocol/pkc-js": {
-      "version": "0.0.159",
-      "resolved": "https://registry.npmjs.org/@pkcprotocol/pkc-js/-/pkc-js-0.0.159.tgz",
-      "integrity": "sha512-gX02o4ev01WsoSP9alHRFWUig9VKhKnqsHm1B6FJcqai+iaOzMvgQ2wKpizw0yPfJQwiMzmy27lZRoCzdxseTA==",
+      "version": "0.0.165",
+      "resolved": "https://registry.npmjs.org/@pkcprotocol/pkc-js/-/pkc-js-0.0.165.tgz",
+      "integrity": "sha512-cZQ69OXuOD+avEW81kcd4EhrZVoOz4og+9unnQQU41tcrW5KASncfUf0jIK++yKyVXBHBToOZT6si0nk6A+uMg==",
       "license": "GPL-3.0-or-later",
       "dependencies": {
         "@enhances/with-resolvers": "0.0.5",
@@ -587,7 +589,7 @@
         "@multiformats/murmur3": "2.2.5",
         "@noble/curves": "2.4.0",
         "@noble/hashes": "2.4.0",
-        "@pkcprotocol/pkc-logger": "0.1.0",
+        "@pkcprotocol/pkc-logger": "0.3.1",
         "@types/better-sqlite3": "7.6.13",
         "assert": "2.1.0",
         "better-sqlite3": "12.9.0",
@@ -923,16 +925,23 @@
       }
     },
     "node_modules/@bitsocial/bso-resolver": {
-      "version": "0.0.10",
-      "resolved": "https://registry.npmjs.org/@bitsocial/bso-resolver/-/bso-resolver-0.0.10.tgz",
-      "integrity": "sha512-4p7iV2kKhrFwwT1HK/Ob29NBUrH6zBIrhlefdDY1ZOrAsje4jnEAC1SQSyhWtjiEQ6Y2fhZFLmhu2rr8DSpB5g==",
+      "version": "0.1.0",
+      "resolved": "https://registry.npmjs.org/@bitsocial/bso-resolver/-/bso-resolver-0.1.0.tgz",
+      "integrity": "sha512-DpxukZZhYwyGZNLl/Sj90CMDLd0ndlWKHta7b3OcMh+kO+/w00jkoVODEnIV1bebXP96RsM2VAqIgQfjWx+PmA==",
       "license": "GPL-3.0-or-later",
       "dependencies": {
-        "@pkcprotocol/pkc-logger": "0.1.0",
         "viem": "2.55.1"
       },
       "engines": {
         "node": ">=22"
+      },
+      "peerDependencies": {
+        "@pkcprotocol/pkc-js": ">=0.0.165"
+      },
+      "peerDependenciesMeta": {
+        "@pkcprotocol/pkc-js": {
+          "optional": true
+        }
       }
     },
     "node_modules/@bitsocial/bso-resolver/node_modules/ox": {
@@ -1017,9 +1026,9 @@
       }
     },
     "node_modules/@bitsocial/pubsub-voting": {
-      "version": "0.7.12",
-      "resolved": "https://registry.npmjs.org/@bitsocial/pubsub-voting/-/pubsub-voting-0.7.12.tgz",
-      "integrity": "sha512-U/4ep+N/d5wKR9IJ0e/ruc8pos4eLFAhxdxMPwJeCaJWsTokqLPotYKfyrRnZ1H+ZcX0UEc5WUwgZOv3qb0tYA==",
+      "version": "0.7.15",
+      "resolved": "https://registry.npmjs.org/@bitsocial/pubsub-voting/-/pubsub-voting-0.7.15.tgz",
+      "integrity": "sha512-z+kipeTXzuJAt886S/xE6CMLk5nAWe/xgQRmMdOO6kjhOXkriSTJ9TKvzedhja2XeOsrHKrA+2pqPNj4JhGvDw==",
       "license": "GPL-3.0-or-later",
       "dependencies": {
         "@ipld/dag-cbor": "10.0.2",
@@ -1027,7 +1036,7 @@
         "better-sqlite3": "12.9.0",
         "helia": "7.1.16",
         "localforage": "1.10.0",
-        "multiformats": "14.0.5",
+        "multiformats": "14.0.7",
         "p-limit": "7.3.3",
         "viem": "2.57.4",
         "zod": "4.6.7"
@@ -1035,6 +1044,12 @@
       "engines": {
         "npm": ">=11"
       }
+    },
+    "node_modules/@bitsocial/pubsub-voting/node_modules/multiformats": {
+      "version": "14.0.7",
+      "resolved": "https://registry.npmjs.org/multiformats/-/multiformats-14.0.7.tgz",
+      "integrity": "sha512-cakOJESELiIY9QbUL9DlnWxJE/lH7Z5hxhPWnG8PONvjMBsbE8jWGQE0ujidINS0bWOF0Knkf0iRY7e81hRgCQ==",
+      "license": "Apache-2.0 OR MIT"
     },
     "node_modules/@borewit/text-codec": {
       "version": "0.2.2",
@@ -5041,9 +5056,9 @@
       }
     },
     "node_modules/@pkcprotocol/pkc-js": {
-      "version": "0.0.163",
-      "resolved": "https://registry.npmjs.org/@pkcprotocol/pkc-js/-/pkc-js-0.0.163.tgz",
-      "integrity": "sha512-VnAHygpl1SfR9i+RokGXqSCoQZY4g/P3vsiBzvvVJiWmudp6zYWH6UB+/RCSfYDIJ5WnbNAA/aL6M+y6h1Bvew==",
+      "version": "0.0.167",
+      "resolved": "https://registry.npmjs.org/@pkcprotocol/pkc-js/-/pkc-js-0.0.167.tgz",
+      "integrity": "sha512-af9gA48MNx0UE91KNtgZYnF0L79vefukYuyluSB0WUFnBhkaR/I9oATQXvhwbVXUIh7r/1riB6uEUf53Q/6x1Q==",
       "license": "GPL-3.0-or-later",
       "dependencies": {
         "@enhances/with-resolvers": "0.0.5",
@@ -5066,7 +5081,7 @@
         "@multiformats/murmur3": "2.2.5",
         "@noble/curves": "2.4.0",
         "@noble/hashes": "2.4.0",
-        "@pkcprotocol/pkc-logger": "0.1.0",
+        "@pkcprotocol/pkc-logger": "0.3.1",
         "@types/better-sqlite3": "7.6.13",
         "assert": "2.1.0",
         "better-sqlite3": "12.9.0",
@@ -5351,15 +5366,15 @@
       }
     },
     "node_modules/@pkcprotocol/pkc-logger": {
-      "version": "0.1.0",
-      "resolved": "https://registry.npmjs.org/@pkcprotocol/pkc-logger/-/pkc-logger-0.1.0.tgz",
-      "integrity": "sha512-C9qh1q0pbbRWGt6yh3AgmblYYpxnqim/eUjPE4ILktKPJfcadsYXULDFEts+mXvo9zsN2V3yym6i4zHzezAs3w==",
+      "version": "0.3.1",
+      "resolved": "https://registry.npmjs.org/@pkcprotocol/pkc-logger/-/pkc-logger-0.3.1.tgz",
+      "integrity": "sha512-PMo6EWxKThCQq7S53C6gZQFW8DexapkrXvkNBb7qNKyJtoYajkN3KU3ISgmf9rh2i/T0WqMbYq1BbGB4cS6aFA==",
       "license": "GPL-3.0-or-later",
       "dependencies": {
         "debug": "4.4.3"
       },
       "engines": {
-        "node": ">=20.0.0"
+        "node": ">=22.0.0"
       }
     },
     "node_modules/@protobufjs/aspromise": {
