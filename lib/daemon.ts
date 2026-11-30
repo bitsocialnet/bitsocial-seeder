@@ -228,7 +228,7 @@ const installShutdownHandlers = () => {
 
 // True only while a daemon this process spawned is still alive. The 'exit' handler clears
 // `bundledDaemon`, but it fires a tick late, so the child's own exit state is checked too.
-const isBundledDaemonRunning = () =>
+export const isBundledDaemonRunning = () =>
   Boolean(bundledDaemon && bundledDaemon.exitCode === null && bundledDaemon.signalCode === null)
 
 const startBundledDaemon = () => {

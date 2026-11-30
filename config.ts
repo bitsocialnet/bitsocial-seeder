@@ -147,7 +147,20 @@ export default {
     dataPath: process.env.SEEDER_DAEMON_DATA_PATH,
     logPath: process.env.SEEDER_DAEMON_LOG_PATH,
     readyTimeoutMs: Number(process.env.SEEDER_DAEMON_READY_TIMEOUT_MS || 2 * 60 * 1000),
-    readyStableMs: Number(process.env.SEEDER_DAEMON_READY_STABLE_MS || 2500)
+    readyStableMs: Number(process.env.SEEDER_DAEMON_READY_STABLE_MS || 2500),
+    // Run `bitsocial reachability setup --non-interactive` against the bundled daemon on
+    // every start, so browsers can reach this seeder without the operator running anything.
+    // Setup keeps kubo's AutoTLS address and tries to add a Let's Encrypt certificate for the
+    // machine's IP on TCP 443, WebTransport on UDP 443 and UPnP port forwards; running it
+    // accepts the Let's Encrypt Subscriber Agreement. Off unless set: docker-compose.yml
+    // turns it on, an npm install leaves the choice to the operator.
+    reachabilitySetup: ['true', '1'].includes((process.env.SEEDER_REACHABILITY_SETUP || '').trim().toLowerCase()),
+    reachabilitySetupTimeoutMs: Number(process.env.SEEDER_REACHABILITY_SETUP_TIMEOUT_MS || 10 * 60 * 1000),
+    // `bitsocial reachability status` is read after this delay, then every "unsettled"
+    // interval while the answer is still unknown, then every interval; it is logged on change.
+    reachabilityStatusFirstDelayMs: 2 * 60 * 1000,
+    reachabilityStatusUnsettledIntervalMs: 5 * 60 * 1000,
+    reachabilityStatusIntervalMs: 60 * 60 * 1000
   },
   pkcRpcUrl: process.env.PKC_RPC_URL || 'ws://127.0.0.1:9138',
   kuboRpcUrl: process.env.KUBO_RPC_URL || 'http://127.0.0.1:50019/api/v0',
