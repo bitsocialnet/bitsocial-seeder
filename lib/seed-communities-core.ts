@@ -3,6 +3,7 @@ import {getTimeAgo} from './utils.ts'
 import {getCommunityContentPins, getCommunityPubsubTopicRoutingPins} from './community-cids.ts'
 import {db} from './db.ts'
 import {isAlreadyPinnedError} from './kubo-errors.ts'
+import {communityTags, errorMessage, log} from './log.ts'
 
 // This module holds the parts of community seeding that only touch the SQLite
 // database and a plain community object: pin reconciliation, the durable work
@@ -11,6 +12,13 @@ import {isAlreadyPinnedError} from './kubo-errors.ts'
 // which imports bitsocial.ts and therefore connects to the daemon on import.
 
 const textEncoder = new TextEncoder()
+
+// Lines about one community carry its publicKey and/or name as tags, and lines about one
+// block of it the cid as well. A queued job only has the community's key and address.
+const communityLog = (community: any, communityKey?: string) =>
+  log.communities.child({tags: communityTags(community.publicKey, community.name, community.address, communityKey)})
+const cidLog = (cid: unknown, ...communityIdentifiers: unknown[]) =>
+  log.communities.child({tags: {...communityTags(...communityIdentifiers), cid: cid ? String(cid) : undefined}})
 
 // Durable work queues. Pin operations and pubsub routing provides used to be
 // p-queue instances kept entirely in memory; honker stores them as rows in the
@@ -40,7 +48,7 @@ export const enqueueRoutingProvideIfStale = (tx: any, communityKey: string, comm
      ON CONFLICT(community_key, cid) DO UPDATE SET last_queued_at = excluded.last_queued_at`,
     [communityKey, cid, now]
   )
-  console.log(`${communityAddress} queueing pubsub routing provide ${cid} (${name})`)
+  cidLog(cid, communityKey, communityAddress)(`queueing pubsub routing provide (${name})`)
   return true
 }
 
@@ -56,7 +64,8 @@ export const handleCommunityUpdate = (community: any, communityKey: string) => {
   const {pins: contentPins, pageCidCount, postUpdatesCount} = getCommunityContentPins(community)
   const pubsubRoutingPins = getCommunityPubsubTopicRoutingPins(community)
   const firstPagePostCount = (Object.values(community.posts?.pages || {})[0] as any)?.comments?.length
-  console.log(`${community.address} updated ${getTimeAgo(community.updatedAt)}, page cids: ${pageCidCount}, post updates cids: ${postUpdatesCount}, pubsub routing cids: ${pubsubRoutingPins.length}, first page posts: ${firstPagePostCount}`)
+  const communityLogger = communityLog(community, communityKey)
+  communityLogger(`updated ${getTimeAgo(community.updatedAt)}, page cids: ${pageCidCount}, post updates cids: ${postUpdatesCount}, pubsub routing cids: ${pubsubRoutingPins.length}, first page posts: ${firstPagePostCount}`)
 
   const allNewCids = new Set([...contentPins.map(p => p.cid), ...pubsubRoutingPins.map(p => p.cid)])
   const now = Math.floor(Date.now() / 1000)
@@ -121,10 +130,10 @@ export const handleCommunityUpdate = (community: any, communityKey: string) => {
   }
 
   if (removed > 0) {
-    console.log(`${community.address} queued ${removed} stale unpins`)
+    communityLogger(`queued ${removed} stale unpins`)
   }
   if (addedContent === 0 && removed === 0 && queuedRouting === 0) {
-    console.log(`${community.address} pins unchanged`)
+    communityLogger('pins unchanged')
   }
 }
 
@@ -142,27 +151,29 @@ export const runOneWorker = async (queue: any, workerId: string, signal: AbortSi
       job.ack()
     }
     catch (error: any) {
-      console.log(`${workerId} job ${job.id} error: ${error?.message || error}`)
+      const jobLog = cidLog(job.payload?.cid, job.payload?.communityKey, job.payload?.communityAddress)
+      jobLog.error(`${workerId} job ${job.id} error: ${errorMessage(error)}`)
       try {
         job.retry(60, String(error?.message || error))
       }
       catch (retryError: any) {
-        console.log(`${workerId} job ${job.id} retry failed: ${retryError?.message || retryError}`)
+        jobLog.error(`${workerId} job ${job.id} retry failed: ${errorMessage(retryError)}`)
       }
     }
   }
 }
 
 export const makeProcessPinOp = (kubo: any) => async (job: any) => {
-  const {op, cid, name, communityAddress} = job.payload
+  const {op, cid, name, communityAddress, communityKey} = job.payload
+  const pinLog = cidLog(cid, communityKey, communityAddress)
   const before = Date.now()
   if (op === 'add') {
-    console.log(`${communityAddress} pin add ${cid} (${name || ''})`)
+    pinLog(`pin add (${name || ''})`)
     await kubo.pin.add(cid, {recursive: true})
-    console.log(`${communityAddress} pinned ${cid} in ${(Date.now() - before) / 1000}s`)
+    pinLog(`pinned in ${(Date.now() - before) / 1000}s`)
   }
   else if (op === 'remove') {
-    console.log(`${communityAddress} pin rm ${cid}`)
+    pinLog('pin rm')
     await kubo.pin.rm(cid, {recursive: true})
   }
   else {
@@ -173,7 +184,8 @@ export const makeProcessPinOp = (kubo: any) => async (job: any) => {
 export const makeProcessPubsubRoutingProvide = (kubo: any) => async (job: any) => {
   const {cid, pubsubTopic, name, communityAddress, communityKey} = job.payload
   const before = Date.now()
-  console.log(`${communityAddress} pubsub-routing-provide ${cid} (${name || ''})`)
+  const provideLog = cidLog(cid, communityKey, communityAddress)
+  provideLog(`pubsub-routing-provide (${name || ''})`)
   try {
     const blockCid = await kubo.block.put(textEncoder.encode(`floodsub:${pubsubTopic}`), {
       format: 'raw',
@@ -190,11 +202,11 @@ export const makeProcessPubsubRoutingProvide = (kubo: any) => async (job: any) =
       if (!isAlreadyPinnedError(error)) {
         throw error
       }
-      console.log(`${communityAddress} pubsub routing ${cid} already pinned; continuing to provide`)
+      provideLog('pubsub routing cid already pinned; continuing to provide')
     }
     for await (const event of kubo.routing.provide(blockCid, {recursive: false})) {
       if (event?.name) {
-        console.log(`${cid} provide event: ${event.name}`)
+        provideLog(`provide event: ${event.name}`)
       }
     }
     // Worker succeeded — refresh the throttle row so the 6h clock starts now.
@@ -204,7 +216,7 @@ export const makeProcessPubsubRoutingProvide = (kubo: any) => async (job: any) =
        ON CONFLICT(community_key, cid) DO UPDATE SET last_queued_at = excluded.last_queued_at`,
       [communityKey, cid, Math.floor(Date.now() / 1000)]
     )
-    console.log(`${communityAddress} provided ${cid} (${name || ''}) in ${(Date.now() - before) / 1000}s`)
+    provideLog(`provided (${name || ''}) in ${(Date.now() - before) / 1000}s`)
   }
   catch (error) {
     db.query(

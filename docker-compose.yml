@@ -17,6 +17,9 @@ services:
       KUBO_RPC_URL: http://127.0.0.1:50019/api/v0
       PUBSUB_KUBO_RPC_URL: http://127.0.0.1:50019/api/v0
       IPFS_GATEWAY_URL: http://127.0.0.1:6473
+      # Extra log namespaces, read from the host's .env or shell (empty = the default output).
+      # See "Logging" in the README.
+      DEBUG: ${DEBUG:-}
       SEEDER_DAEMON_DATA_PATH: /data/bitsocial
       SEEDER_DAEMON_LOG_PATH: /data/logs
       # Makes the seeder reachable from browsers without you running anything. On every

@@ -13,10 +13,13 @@ import {
   makeProcessPinOp,
   makeProcessPubsubRoutingProvide
 } from './seed-communities-core.ts'
+import {communityLog, errorMessage, log} from './log.ts'
 
 export {pinOpQueue, pubsubRoutingQueue}
 
-const logErrorMessage = (prefix: string) => (error: any) => console.log(`${prefix} error: ${error?.message}`)
+const communityLogger = (community: any) => communityLog(community.publicKey, community.name, community.address)
+const logCommunityError = (community: any, what: string) => (error: any) =>
+  communityLogger(community).error(`${what} error: ${errorMessage(error)}`)
 
 // Runtime-only handle map: communityKey → pkc-js community object. These are
 // live network handles that don't make sense to persist; they're re-created
@@ -27,13 +30,13 @@ const pubsubTopicsJoined: {[pubsubTopic: string]: {community: any, unsubscribe: 
 
 export const subscribeCommunitiesUpdates = async () => {
   const seeding = seederState.communitiesSeeding || []
-  console.log(`seeding ${seeding.length} communities`)
+  log.communities(`seeding ${seeding.length} communities`)
   await reconcileCommunitySubscriptions({
     seeding,
     updating: communitiesUpdating,
     createCommunity: lookup => pkc.createCommunity(lookup),
     onUpdate: handleCommunityUpdate,
-    onError: console.log
+    onError: (error: any) => log.communities.error(error)
   })
 }
 
@@ -49,7 +52,7 @@ export const providePubsubTopicRoutingCids = async () => {
     }
     catch (error) {
       tx.rollback()
-      logErrorMessage(community.address)(error)
+      logCommunityError(community, 'queueing pubsub routing provides')(error)
     }
   }
 }
@@ -61,9 +64,9 @@ export const joinPubsubTopics = async () => {
   for (const pubsubTopic in pubsubTopicsJoined) {
     if (!pubsubTopics.includes(pubsubTopic)) {
       const {community, unsubscribe} = pubsubTopicsJoined[pubsubTopic]
-      unsubscribe().catch(logErrorMessage(community.address))
+      unsubscribe().catch(logCommunityError(community, 'pubsub unsubscribe'))
       delete pubsubTopicsJoined[pubsubTopic]
-      console.log(`${community.address} unsubscribed pubsub`)
+      communityLogger(community)('unsubscribed pubsub')
     }
   }
 
@@ -74,16 +77,16 @@ export const joinPubsubTopics = async () => {
       continue
     }
     const onMessage = () => {
-      console.log(`${community.address} new pubsub message`)
+      communityLogger(community)('new pubsub message')
     }
     const onError = (error: any) => {
-      console.log(`${community.address} pubsub subscribe onError`, error)
+      communityLogger(community).error('pubsub subscribe onError', error)
     }
     kuboPubsub.pubsub.subscribe(pubsubTopic, onMessage, {onError}).then(() => {
-      console.log(`${community.address} subscribed pubsub`)
+      communityLogger(community)('subscribed pubsub')
       const unsubscribe = () => kuboPubsub.pubsub.unsubscribe(pubsubTopic, onMessage)
       pubsubTopicsJoined[pubsubTopic] = {community, unsubscribe}
-    }).catch(logErrorMessage(community.address))
+    }).catch(logCommunityError(community, 'pubsub subscribe'))
   }
 }
 

@@ -1,6 +1,8 @@
 import {spawn} from 'node:child_process'
 import {createRequire} from 'node:module'
 import config from '../config.ts'
+import {childProcessEnv, log as defaultLog} from './log.ts'
+import type {Logger} from './log.ts'
 
 // Browser reachability of the bundled daemon's kubo node, through bitsocial-cli's own
 // `bitsocial reachability` commands. Nothing here issues certificates, edits the kubo config
@@ -17,7 +19,6 @@ const bitsocialBinPath = () => require.resolve('@bitsocial/bitsocial-cli/bin/run
 
 export type CliResult = {code: number | null, stdout: string, stderr: string, timedOut: boolean}
 export type RunCli = (args: string[], options: {timeoutMs: number, onLine?: (line: string) => void}) => Promise<CliResult>
-type Log = (message: string) => void
 
 // The same data path and Kubo RPC the bundled daemon was started with (lib/daemon.ts), so the
 // commands act on that daemon's node and not on a default one in the home directory.
@@ -100,7 +101,9 @@ export const runCommand = (file: string, args: string[], {env, timeoutMs, onLine
 })
 
 const runBitsocialCli: RunCli = (args, {timeoutMs, onLine}) => runCommand(process.execPath, [bitsocialBinPath(), ...args], {
-  env: {...process.env, KUBO_RPC_URL: config.kuboRpcUrl, IPFS_GATEWAY_URL: config.ipfsGatewayUrl},
+  // Like the daemon, the CLI gets the operator's DEBUG and not the seeder's default: its
+  // output is relayed line by line, and `status --json` must stay readable.
+  env: childProcessEnv({KUBO_RPC_URL: config.kuboRpcUrl, IPFS_GATEWAY_URL: config.ipfsGatewayUrl}),
   timeoutMs,
   onLine
 })
@@ -126,7 +129,7 @@ const setupExitMeaning = (code: number | null, timedOut: boolean) => {
 // the stored choices and only add or repair, which is what lets an operator fix something on
 // the host (port 443, a firewall) and simply restart the container. Never throws and never
 // fails the seeder: a seeder that browsers cannot reach still serves kubo and desktop nodes.
-export const runReachabilitySetup = async ({runCli = runBitsocialCli, log = console.log, dataPath = config.daemon.dataPath, timeoutMs = config.daemon.reachabilitySetupTimeoutMs}: {runCli?: RunCli, log?: Log, dataPath?: string, timeoutMs?: number} = {}) => {
+export const runReachabilitySetup = async ({runCli = runBitsocialCli, log = defaultLog.reachability, dataPath = config.daemon.dataPath, timeoutMs = config.daemon.reachabilitySetupTimeoutMs}: {runCli?: RunCli, log?: Logger, dataPath?: string, timeoutMs?: number} = {}) => {
   log(`running "bitsocial reachability setup" so browsers can reach this seeder (SEEDER_REACHABILITY_SETUP=true)`)
   let result: CliResult
   try {
@@ -140,12 +143,12 @@ export const runReachabilitySetup = async ({runCli = runBitsocialCli, log = cons
     })
   }
   catch (error: any) {
-    log(`bitsocial reachability setup could not be run: ${error?.message || error}. The seeder keeps running`)
+    log.error(`bitsocial reachability setup could not be run: ${error?.message || error}. The seeder keeps running`)
     return {code: null, ok: false}
   }
   log(`bitsocial reachability setup ${setupExitMeaning(result.code, result.timedOut)}. The seeder keeps running either way`)
   if (/NET_BIND_SERVICE|setcap|ip_unprivileged_port_start/.test(result.stdout + result.stderr)) {
-    log(`reachability: ${port443Hint}`)
+    log(port443Hint)
   }
   return {code: result.code, ok: result.code === 0 && !result.timedOut}
 }
@@ -175,19 +178,19 @@ export const describeReachability = (status: ReachabilityStatus) => {
   const addresses = [...(status.addresses || []), ...(status.autoTlsAddresses || []).map(address => `${address} (AutoTLS)`)]
   const certificates = status.certificates || []
   const suggestions = (status.suggestions || []).map(suggestion => suggestion.detail).filter(Boolean) as string[]
-  const lines = [`reachability: ${browsersLine(browsers)}`]
-  lines.push(`reachability: desktop nodes (kubo/helia) ${desktop.detail || 'not known'}`)
+  const lines = [browsersLine(browsers)]
+  lines.push(`desktop nodes (kubo/helia) ${desktop.detail || 'not known'}`)
   if (addresses.length > 0) {
-    lines.push(`reachability: browser addresses announced: ${addresses.join(', ')}`)
+    lines.push(`browser addresses announced: ${addresses.join(', ')}`)
   }
   for (const certificate of certificates) {
-    lines.push(`reachability: certificate for ${(certificate.names || []).join(', ')} expires ${certificate.notAfter} (${certificate.hoursLeft} h left)`)
+    lines.push(`certificate for ${(certificate.names || []).join(', ')} expires ${certificate.notAfter} (${certificate.hoursLeft} h left)`)
   }
   // Advice only when something is wrong: a working node's status still lists optional extras.
   if (browsers.status !== 'ok') {
-    suggestions.forEach((suggestion, i) => lines.push(`reachability: what to do ${i + 1}: ${suggestion}`))
+    suggestions.forEach((suggestion, i) => lines.push(`what to do ${i + 1}: ${suggestion}`))
     if (suggestions.some(suggestion => /NET_BIND_SERVICE/.test(suggestion))) {
-      lines.push(`reachability: ${port443Hint}`)
+      lines.push(`${port443Hint}`)
     }
   }
   const key = JSON.stringify([
@@ -203,7 +206,7 @@ export const describeReachability = (status: ReachabilityStatus) => {
 // One status read. Returns the same {key, lines, settled} shape for a failed read, so a
 // broken command is reported once and not on every round.
 export const readReachability = async ({runCli = runBitsocialCli, dataPath = config.daemon.dataPath, timeoutMs = 2 * 60 * 1000}: {runCli?: RunCli, dataPath?: string, timeoutMs?: number} = {}) => {
-  const failed = (reason: string) => ({key: `failed: ${reason}`, lines: [`reachability: could not read "bitsocial reachability status": ${reason}`], settled: false})
+  const failed = (reason: string) => ({key: `failed: ${reason}`, lines: [`could not read "bitsocial reachability status": ${reason}`], settled: false})
   let result: CliResult
   try {
     result = await runCli(reachabilityArgs('status', {dataPath, extra: ['--json']}), {timeoutMs})
@@ -243,12 +246,12 @@ const sleepOrAbort = (ms: number, signal: AbortSignal) => new Promise<void>(reso
 export const watchReachability = async ({
   signal,
   read = readReachability,
-  log = console.log,
+  log = defaultLog.reachability,
   isDaemonRunning = () => true,
   firstDelayMs = config.daemon.reachabilityStatusFirstDelayMs,
   unsettledIntervalMs = config.daemon.reachabilityStatusUnsettledIntervalMs,
   intervalMs = config.daemon.reachabilityStatusIntervalMs
-}: {signal: AbortSignal, read?: () => Promise<{key: string, lines: string[], settled: boolean}>, log?: Log, isDaemonRunning?: () => boolean, firstDelayMs?: number, unsettledIntervalMs?: number, intervalMs?: number}) => {
+}: {signal: AbortSignal, read?: () => Promise<{key: string, lines: string[], settled: boolean}>, log?: Logger, isDaemonRunning?: () => boolean, firstDelayMs?: number, unsettledIntervalMs?: number, intervalMs?: number}) => {
   let lastKey: string | undefined
   await sleepOrAbort(firstDelayMs, signal)
   while (!signal.aborted) {

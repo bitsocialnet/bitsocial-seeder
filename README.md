@@ -43,17 +43,19 @@ docker compose logs -f
 Within a couple of minutes you should see lines like:
 
 ```
-discovered N communities to seed
-seeding N communities
-some-community.bso updated 2 minutes ago, page cids: 0, post updates cids: 3, ...
-some-community.bso queueing pubsub routing provide bafkrei...
-some-community.bso pinned Qm... in 1.2s
+2026-11-30T17:49:15.111Z bitsocial-seeder:discover discovered N communities to seed
+2026-11-30T17:49:15.630Z bitsocial-seeder:communities seeding N communities
+2026-11-30T17:49:21.402Z bitsocial-seeder:communities [publicKey=12D3KooW..., name=some-community.bso] updated 2 minutes ago, page cids: 0, post updates cids: 3, ...
+2026-11-30T17:49:21.410Z bitsocial-seeder:communities [publicKey=12D3KooW..., name=some-community.bso, cid=bafkrei...] queueing pubsub routing provide (...)
+2026-11-30T17:49:22.655Z bitsocial-seeder:communities [publicKey=12D3KooW..., name=some-community.bso, cid=Qm...] pinned in 1.2s
 ```
+
+Every line starts with the part of the seeder it comes from, then the community, block or contest it is about. [Logging](#logging) explains the format and how to see more or less.
 
 **Browsers:** the Docker setup makes the seeder reachable from browsers by itself, as long as the machine has a public IP and your provider's firewall lets the ports in. Open inbound **TCP and UDP 4001**, **TCP 80 and 443**, and **UDP 443**, on IPv4 and IPv6. If your VPS offers IPv6, configure it on the host before you start. After a few minutes the log says which it is:
 
 ```
-reachability: browsers can reach this seeder: should be able to connect over WSS (...)
+bitsocial-seeder:reachability browsers can reach this seeder: should be able to connect over WSS (...)
 ```
 
 You can ask at any time with `docker compose exec bitsocial-seeder npx bitsocial reachability status --pkcOptions.dataPath /data/bitsocial`. See [Reachability from browsers](#reachability-from-browsers) for what happens automatically, the one optional host command, and what to do when the line says browsers cannot connect.
@@ -63,8 +65,8 @@ That's it — you're seeding. The container bundles its own Bitsocial daemon (Ku
 It also seeds the [5chan directory votes](#seed-pubsub-votes-directory-contests) by default, so you will see votes lines alongside the community ones:
 
 ```
-votes joined 63 contests
-votes fetch serve 5chan-dir-g (12 bundles)
+bitsocial-seeder:votes [contestId=5chan-dir-g-vote-test-1] joined (topic bitsocial-votes/bafyrei...)
+bitsocial-seeder:votes seeding 65 votes contests
 ```
 
 Votes seeding starts an embedded libp2p node that wants two open ports (`6742`/`6743`) and does a few minutes of AutoTLS setup on first run. Set `VOTES_MANIFEST_SOURCES=none` to switch it off and seed communities only.
@@ -195,7 +197,7 @@ The votes peer identity persists in `VOTES_PEER_KEY_PATH` so announced provider 
 
 Chain verification reads each contest's gate on-chain. Since pubsub-voting 0.5.0 a contest names its chain once, as a numeric `bucketChainId` — there is no ticker in the document at all, and RPC endpoints are each client's own setting (so operators can swap endpoints without forking topics). Multiple URLs per chain are queried **in parallel** (every request races all endpoints, first success wins — a dead RPC costs nothing); ETH mainnet defaults to the same six public RPCs bitsocial-cli hardcodes for pkc-js, other chains default to their viem chain's public RPC, and a busy public seeder should point `VOTES_CHAIN_RPC_URLS` (JSON, keyed by chain id, e.g. `'{"84532":["https://my-base-sepolia-rpc"]}'` for the published 5chan manifest) at its own. Ticker keys from before 0.5.0 (`baseSepolia`, `base`, `eth`) still resolve, so an existing deployment's config keeps working across the bump; the chain id is the spelling to write new config in. Votes carry community names whose claims are verified through `.bso` resolution (an ETH mainnet read) — `VOTES_ETH_RPC_URLS` sets the ETH mainnet RPCs used for both name resolution and eth-gated contest verification (an explicit `VOTES_CHAIN_RPC_URLS` `"eth"` entry still wins for verification), defaulting to the same resolver providers bitsocial-cli gives pkc-js; a seeder whose resolvers are down counts (and therefore serves) almost nothing.
 
-The log answers the questions production debugging asks — did a voter ever connect (`votes conn open`), join a topic (`votes topic subscribe`), pull the checkpoint (`votes fetch serve`, with the decoded bundle count — a root record is constant-size whether the contest is empty or not, so only the decoded `count` distinguishes "no votes" from "checkpoint didn't load"), or publish a vote (`votes gossip ... live vote bundle`)?
+The log answers the questions production debugging asks — did a voter ever connect (`conn open`), join a topic (`topic subscribe`), pull the checkpoint (`fetch serve`, with the decoded bundle count — a root record is constant-size whether the contest is empty or not, so only the decoded `count` distinguishes "no votes" from "checkpoint didn't load"), or publish a vote (`gossip ... live vote bundle`)? These lines are all in the `bitsocial-seeder:votes` namespace, and the ones about a single contest carry a `contestId` tag (see [Logging](#logging)).
 
 ### Run a votes-only seeder
 
@@ -313,13 +315,13 @@ Keep `network_mode: host` in the compose file. A bridged container would also ne
 The seeder reads `bitsocial reachability status` a couple of minutes after the daemon is ready, then every five minutes until it has an answer, then hourly. It logs the result once and again only when it changes:
 
 ```
-reachability: browsers can reach this seeder: should be able to connect over WSS (a handshake from this machine succeeded through ...)
-reachability: desktop nodes (kubo/helia) can connect (AutoNAT reached ...)
-reachability: browser addresses announced: /ip4/.../tcp/443/tls/sni/.../ws, /dns4/....libp2p.direct/tcp/4001/tls/ws (AutoTLS)
-reachability: certificate for ... expires ... (140 h left)
+bitsocial-seeder:reachability browsers can reach this seeder: should be able to connect over WSS (a handshake from this machine succeeded through ...)
+bitsocial-seeder:reachability desktop nodes (kubo/helia) can connect (AutoNAT reached ...)
+bitsocial-seeder:reachability browser addresses announced: /ip4/.../tcp/443/tls/sni/.../ws, /dns4/....libp2p.direct/tcp/4001/tls/ws (AutoTLS)
+bitsocial-seeder:reachability certificate for ... expires ... (140 h left)
 ```
 
-When browsers cannot connect, or only partly, the first line says so and `reachability: what to do` lines follow with the fixes bitsocial-cli suggests. `not known yet` is normal for the first minutes: kubo needs peers before its reachability can be tested.
+When browsers cannot connect, or only partly, the first line says so and `what to do` lines follow with the fixes bitsocial-cli suggests. `not known yet` is normal for the first minutes: kubo needs peers before its reachability can be tested.
 
 For the full picture, including whether each requirement is met:
 
@@ -424,14 +426,77 @@ VOTES_UPDATE_CONCURRENCY=8
 # How many of one peer's pubsub topics the votes node remembers; see "Votes pubsub topic limits"
 VOTES_PUBSUB_MAX_TOPIC_BYTES_PER_PEER=8388608
 VOTES_PUBSUB_MAX_SUBSCRIPTIONS_PER_RPC=8000
-# How deep nested objects are printed in the seeder's own log lines (unset = Node's
-# util.inspect default). It has no effect on the bundled daemon's log
-DEBUG_DEPTH=6
+# Extra log namespaces on top of the default output; see "Logging". Unset by default
+DEBUG=
 ```
+
+### Logging
+
+The seeder logs through [`@pkcprotocol/pkc-logger`](https://www.npmjs.com/package/@pkcprotocol/pkc-logger), the same logger pkc-js and the bundled daemon use. A line looks like this:
+
+```
+2026-11-30T17:49:22.655Z bitsocial-seeder:communities [publicKey=12D3KooW..., cid=Qm...] pinned in 1.2s
+```
+
+That is the time, the namespace (which part printed it), the tags (what it is about) and the message. In a terminal the time is replaced by the time since the previous line, at the end (`+2ms`).
+
+All of it is written to **stderr**. `docker compose logs` and `docker logs bitsocial-seeder` show stderr, so nothing changes there. If you redirect the output of `node start.ts` to a file yourself, redirect stderr (`2> seeder.log`, or `> seeder.log 2>&1`).
+
+**What prints by default.** The log and error lines of three families, and none of their trace lines:
+
+| Namespace | What logs there |
+|---|---|
+| `bitsocial-seeder:start` | Startup, the worker loops, shutdown, update notices |
+| `bitsocial-seeder:daemon` | Starting or reusing the bitsocial daemon, and the seeder's RPC connection to it |
+| `bitsocial-seeder:reachability` | Whether browsers can reach the bundled daemon |
+| `bitsocial-seeder:discover` | Fetching the community lists |
+| `bitsocial-seeder:communities` | Subscribing to communities, pinning and providing their content |
+| `bitsocial-seeder:votes` | The votes node and its contests |
+| `bitsocial-seeder:db` | The SQLite database |
+| `pubsub-voting:*` | The votes library inside the seeder, such as its `.bso` name resolvers at `pubsub-voting:name-resolver:<key>` |
+| `pkc-js:*` | The pkc-js client the seeder talks to the daemon with |
+
+An error line has `:error` after its namespace, for example `bitsocial-seeder:votes:error`.
+
+**Tags.** A line about one thing names it in square brackets, so `grep` finds everything about it:
+
+| Tag | On which lines | Value |
+|---|---|---|
+| `publicKey` | Lines about one community | The community's public key. pkc-js and the daemon use the same tag |
+| `name` | Lines about one community that has a name | Its `.bso` name. A community listed by name only has this tag and no `publicKey` |
+| `cid` | Pin, unpin and provide lines | The CID being pinned or provided |
+| `contestId` | Lines about one votes contest | The contest's id from the manifest, for example `5chan-dir-g-vote-test-1` |
+
+`contestId` is specific to the seeder. The other three are the tags pkc-js uses, so one command follows a community through the seeder's log:
+
+```sh
+docker compose logs bitsocial-seeder | grep 'publicKey=<key>'
+```
+
+**Seeing more or less with `DEBUG`.** `DEBUG` adds to the default output; it never replaces it. With Docker Compose, put it in the `.env` file next to `docker-compose.yml`:
+
+```sh
+# Also the trace lines of the seeder's pkc-js client
+DEBUG=pkc-js:*
+# Also the trace lines of everything the seeder prints by default
+DEBUG=bitsocial-seeder:*,pubsub-voting:*,pkc-js:*
+# Also another library, here the votes node's gossipsub
+DEBUG=libp2p:gossipsub*
+# Less: no pkc-js lines at all
+DEBUG=-pkc-js:*
+# Errors of the seeder only, when reading: every error namespace ends in :error
+docker compose logs bitsocial-seeder | grep ':error '
+```
+
+Naming one of the three default families turns its trace lines on. A pattern that starts with `-` hides what it matches and always wins.
+
+The bundled daemon is started with the same `DEBUG` you set, and with none when you set none, in which case it uses its own default (`bitsocial*,pkc*,-pkc*trace`). A `DEBUG` that does not name the daemon's namespaces therefore narrows what the daemon records. To add to the seeder's output and keep the daemon's default, include it: `DEBUG=libp2p:gossipsub*,bitsocial*,pkc*,-pkc*trace`.
+
+Docker keeps the last 50 MB of the seeder's output (five files of 10 MB, set under `logging` in `docker-compose.yml`). Raise `max-size` there if you turn trace lines on and want more history.
 
 ### The bundled daemon's log
 
-The daemon's output appears in the seeder log prefixed with `[bitsocial daemon]`. The daemon also writes its own detailed log under `SEEDER_DAEMON_LOG_PATH` as rotated JSON lines files (`bitsocial_cli_daemon_<start>.jsonl`), which replaced the plain-text `.log` files in bitsocial-cli 0.20. Read it with `bitsocial logs`:
+The daemon's output appears in the seeder log prefixed with `[bitsocial daemon]`, as the daemon printed it. The daemon also writes its own detailed log under `SEEDER_DAEMON_LOG_PATH` as rotated JSON lines files (`bitsocial_cli_daemon_<start>.jsonl`), which replaced the plain-text `.log` files in bitsocial-cli 0.20. Read it with `bitsocial logs`:
 
 ```sh
 docker compose exec bitsocial-seeder npx bitsocial logs --logPath /data/logs --tail 50

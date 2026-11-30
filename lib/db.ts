@@ -1,3 +1,4 @@
+import {log} from './log.ts'
 import honker from '@russellthehippo/honker-node'
 import config from '../config.ts'
 
@@ -38,7 +39,7 @@ const SCHEMA = `
 `
 
 const dbPath = config.db?.path || 'seeder.db'
-console.log(`opening seeder database at ${dbPath}`)
+log.db(`opening seeder database at ${dbPath}`)
 const db = open(dbPath)
 
 // SQLite supports multiple statements in one execute via the underlying driver,

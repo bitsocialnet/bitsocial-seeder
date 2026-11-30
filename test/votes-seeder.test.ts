@@ -9,6 +9,8 @@ import {CID} from 'multiformats/cid'
 import {sha256} from 'multiformats/hashes/sha2'
 import {FsBlockstore} from 'blockstore-fs'
 import {PubsubVoter} from '@bitsocial/pubsub-voting'
+import {captureRoot} from './helpers/capture-log.ts'
+import {rootLogger} from '../lib/log.ts'
 
 const getFreePort = () => new Promise<number>((resolve, reject) => {
   const server = net.createServer()
@@ -79,15 +81,22 @@ await stored.put(unusedCid, unusedBytes)
 await stored.close()
 const {votesTick, destroyVotesSeeder} = await import('../lib/votes/seeder.ts')
 
-const logs: string[] = []
-const realLog = console.log
-console.log = (...args: any[]) => {
-  logs.push(args.map(String).join(' '))
-  realLog(...args)
+// The seeder's own root: every line of the votes half, as "namespace [tags] message".
+const captured = captureRoot(rootLogger)
+const logs = {
+  get lines() {
+    return captured.entries.map(entry => {
+      const tags = Object.entries(entry.tags).map(([key, value]) => `${key}=${value}`).join(', ')
+      return `${entry.namespace}${tags ? ` [${tags}]` : ''} ${entry.msg}`
+    })
+  },
+  some(predicate: (line: string) => boolean) { return this.lines.some(predicate) },
+  join(separator: string) { return this.lines.join(separator) },
+  clear() { captured.entries.length = 0 }
 }
 
 test.after(async () => {
-  console.log = realLog
+  captured.stop()
   await destroyVotesSeeder()
   await new Promise<void>(resolve => {
     fakeRouter.closeAllConnections()
@@ -101,7 +110,7 @@ test('votesTick reconciles contests against the manifests', {timeout: 300_000}, 
   // embedded node.
   await votesTick()
   assert.ok(logs.some(line => line.includes('no votes contests derived yet')), logs.join('\n'))
-  assert.ok(!logs.some(line => line.includes('votes node started')), 'the node must not start without contests')
+  assert.ok(!logs.some(line => line.includes('node started')), 'the node must not start without contests')
 
   // The manifest appears with two contests: the tick starts the node and joins both.
   fs.writeFileSync(manifestPath, manifestWithContests(`
@@ -109,24 +118,24 @@ test('votesTick reconciles contests against the manifests', {timeout: 300_000}, 
     {"contestId": "q", "name": "/q/ - Feedback"}
   `))
   await votesTick()
-  assert.ok(logs.some(line => line.includes('votes node started, peer ')), logs.join('\n'))
+  assert.ok(logs.some(line => line.includes('bitsocial-seeder:votes node started, peer ')), logs.join('\n'))
   assert.ok(logs.some(line => line.includes('seeding 2 votes contests')), logs.join('\n'))
   const hasRetentionApi = typeof (PubsubVoter.prototype as {retainsBlock?: unknown}).retainsBlock === 'function'
   if (!hasRetentionApi) assert.ok(logs.some(line => line.includes('GC unavailable')), logs.join('\n'))
 
 
   // A contest dropped from the manifest is left on the next tick.
-  logs.length = 0
+  logs.clear()
   fs.writeFileSync(manifestPath, manifestWithContests(`{"contestId": "a", "name": "/a/ - Anime"}`))
   await votesTick()
-  assert.ok(logs.some(line => line.includes('votes /q/ left (dropped from manifest)')), logs.join('\n'))
+  assert.ok(logs.some(line => line.includes('bitsocial-seeder:votes [contestId=q] left (dropped from manifest)')), logs.join('\n'))
   assert.ok(logs.some(line => line.includes('seeding 1 votes contests')), logs.join('\n'))
 
   // Continue sweeping once the last contest has left, so its blocks can age out.
   fs.rmSync(manifestPath)
   fs.mkdirSync(manifestPath) // an empty manifest directory successfully derives zero contests
   await votesTick()
-  logs.length = 0
+  logs.clear()
   await votesTick()
   assert.ok(logs.some(line => line.includes('seeding 0 votes contests')), logs.join('\n'))
   assert.equal(await stored.has(unusedCid), !hasRetentionApi,

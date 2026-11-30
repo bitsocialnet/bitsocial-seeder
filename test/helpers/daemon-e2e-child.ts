@@ -104,8 +104,8 @@ try {
   const {readReachability} = await import('../../lib/reachability.ts')
   const reachability = await readReachability()
   assert.ok(!reachability.key.startsWith('failed'), `reachability status could not be read: ${reachability.lines.join(' | ')}`)
-  assert.match(reachability.lines[0], /^reachability: .*browsers .*this seeder: \S/)
-  assert.match(reachability.lines[1], /^reachability: desktop nodes \(kubo\/helia\) \S/)
+  assert.match(reachability.lines[0], /^.*browsers .*this seeder: \S/)
+  assert.match(reachability.lines[1], /^desktop nodes \(kubo\/helia\) \S/)
   const [browsersStatus, desktopStatus] = JSON.parse(reachability.key)
   for (const status of [browsersStatus, desktopStatus]) {
     assert.ok(['ok', 'warn', 'fail', 'unknown'].includes(status), `unexpected connectivity status ${status}`)
