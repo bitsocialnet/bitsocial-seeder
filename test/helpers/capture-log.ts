@@ -1,7 +1,10 @@
-import {createLogger} from '@pkcprotocol/pkc-logger'
+import PkcLogger, {createLogger} from '@pkcprotocol/pkc-logger'
 import type {LogEntry, Logger} from '@pkcprotocol/pkc-logger'
-// Enables the seeder's namespaces: a listener is only handed lines that DEBUG lets through.
-import '../../lib/log.ts'
+import {buildDebugNamespaces} from '../../lib/log.ts'
+
+// A listener is only handed lines that DEBUG lets through, so the tests run with the seeder's
+// default output whatever DEBUG the person running them has set.
+PkcLogger.enable(buildDebugNamespaces(undefined))
 
 // A logger of its own root to hand to a function under test, and every entry it logs.
 export const captureLog = (namespace = 'bitsocial-seeder:test') => {

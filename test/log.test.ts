@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import PkcLogger from '@pkcprotocol/pkc-logger'
-import {buildDebugNamespaces, childProcessEnv, communityTags, log, parseOperatorDebug, rootLogger} from '../lib/log.ts'
+import {buildDebugNamespaces, childProcessEnv, communityTags, log, operatorDebug, parseOperatorDebug, rootLogger} from '../lib/log.ts'
 import {captureRoot} from './helpers/capture-log.ts'
 
 const printed = (namespaces: string, name: string) => {
@@ -20,6 +20,27 @@ test('log: by default the seeder, pubsub-voting and pkc-js print their log and e
       assert.equal(printed(namespaces, `${family}:error`), true, `${family}:error`)
       assert.equal(printed(namespaces, `${family}:trace`), false, `${family}:trace`)
     }
+    // pkc-logger falls back to these when the full trace namespace is off.
+    for (const fallback of ['bitsocial-seeder:trace', 'pubsub-voting:trace', 'pkc-js:trace']) {
+      assert.equal(printed(namespaces, fallback), false, fallback)
+    }
+
+    // The same, through loggers: nothing of a trace line reaches a listener, which is only
+    // handed what is printed.
+    PkcLogger.enable(namespaces)
+    const captured = captureRoot(rootLogger)
+    try {
+      for (const namespace of ['bitsocial-seeder:votes', 'pubsub-voting:name-resolver:bso', 'pkc-js:community']) {
+        const logger = rootLogger.child({namespace})
+        logger.trace('a trace line')
+        logger('a log line')
+        logger.error('an error line')
+      }
+    }
+    finally {
+      captured.stop()
+    }
+    assert.deepEqual(captured.entries.map(entry => entry.level), ['log', 'error', 'log', 'error', 'log', 'error'])
     assert.equal(printed(namespaces, 'libp2p:gossipsub'), false)
   }
   finally {
@@ -41,6 +62,7 @@ test('log: DEBUG adds to the defaults, turns on the trace lines of a family it n
       namespaces = buildDebugNamespaces(debug)
       assert.equal(printed(namespaces, 'pkc-js:community:trace'), true, debug)
       assert.equal(printed(namespaces, 'pkc-js:community'), true, debug)
+      assert.equal(printed(namespaces, 'bitsocial-seeder:trace'), false, debug)
       assert.equal(printed(namespaces, 'bitsocial-seeder:votes:trace'), false, debug)
       assert.equal(printed(namespaces, 'pubsub-voting:voter:trace'), false, debug)
     }
@@ -69,11 +91,13 @@ test('log: an empty DEBUG or DEBUG=0 counts as not set', () => {
 test('log: a process the seeder starts gets the operator\'s DEBUG, never the seeder\'s default', () => {
   // The seeder's own default is in process.env.DEBUG by now (debug writes it there).
   assert.match(process.env.DEBUG || '', /bitsocial-seeder:\*/)
-  const unset = childProcessEnv({KUBO_RPC_URL: 'http://127.0.0.1:5001'}, undefined)
+  const unset = childProcessEnv({KUBO_RPC_URL: 'http://127.0.0.1:5001'}, {debug: undefined})
   assert.equal('DEBUG' in unset, false)
   assert.equal(unset.KUBO_RPC_URL, 'http://127.0.0.1:5001')
   assert.equal(unset.PATH, process.env.PATH)
-  assert.equal(childProcessEnv({}, 'pkc*').DEBUG, 'pkc*')
+  assert.equal(childProcessEnv({}, {debug: 'pkc*'}).DEBUG, 'pkc*')
+  // Without the second argument it is the DEBUG this process was started with.
+  assert.equal(childProcessEnv().DEBUG, operatorDebug)
 })
 
 test('log: community tags are publicKey and name, taken from whichever identifiers are known', () => {
@@ -82,6 +106,7 @@ test('log: community tags are publicKey and name, taken from whichever identifie
   assert.deepEqual(communityTags(undefined, undefined, 'memes.bso'), {publicKey: undefined, name: 'memes.bso'})
   assert.deepEqual(communityTags(key, 'memes.bso', 'memes.bso'), {publicKey: key, name: 'memes.bso'})
 
+  PkcLogger.enable(buildDebugNamespaces(undefined))
   const captured = captureRoot(rootLogger)
   try {
     log.communities.child({tags: {...communityTags(key, 'memes.bso'), cid: 'bafy'}})('pinned in 1s')
