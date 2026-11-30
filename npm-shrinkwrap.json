@@ -10,7 +10,7 @@
       "license": "GPL-3.0-or-later",
       "dependencies": {
         "@bitsocial/bitsocial-cli": "0.20.1",
-        "@bitsocial/pubsub-voting": "0.7.15",
+        "@bitsocial/pubsub-voting": "0.7.16",
         "@chainsafe/libp2p-noise": "17.0.0",
         "@chainsafe/libp2p-yamux": "8.0.1",
         "@helia/bitswap": "4.0.20",
@@ -1026,13 +1026,14 @@
       }
     },
     "node_modules/@bitsocial/pubsub-voting": {
-      "version": "0.7.15",
-      "resolved": "https://registry.npmjs.org/@bitsocial/pubsub-voting/-/pubsub-voting-0.7.15.tgz",
-      "integrity": "sha512-z+kipeTXzuJAt886S/xE6CMLk5nAWe/xgQRmMdOO6kjhOXkriSTJ9TKvzedhja2XeOsrHKrA+2pqPNj4JhGvDw==",
+      "version": "0.7.16",
+      "resolved": "https://registry.npmjs.org/@bitsocial/pubsub-voting/-/pubsub-voting-0.7.16.tgz",
+      "integrity": "sha512-pwT79YOQKXizMW++zJsQTUZGbRLToV+Q585dBfos5lxVrffbcCmDDYFQ4L0WLP/svUoGPwfDEbPyOSHZEDIZvQ==",
       "license": "GPL-3.0-or-later",
       "dependencies": {
         "@ipld/dag-cbor": "10.0.2",
         "@libp2p/interface": "3.4.0",
+        "@pkcprotocol/pkc-logger": "0.3.1",
         "better-sqlite3": "12.9.0",
         "helia": "7.1.16",
         "localforage": "1.10.0",

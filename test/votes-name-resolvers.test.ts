@@ -1,60 +1,27 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {BsoResolver} from '@bitsocial/bso-resolver'
-import {createVotesNameResolvers} from '../lib/votes/name-resolvers.ts'
+import {createLogger} from '@pkcprotocol/pkc-logger'
+import {createBsoResolvers} from '@bitsocial/bitsocial-cli/dist/common-utils/resolvers.js'
+import type {NameResolver} from '@bitsocial/pubsub-voting'
 
-test('votes name resolvers: a real BsoResolver rejects a call without a log, which is how pubsub-voting calls it', async () => {
-  const resolver: any = new BsoResolver({key: 'bso-test', provider: 'http://127.0.0.1:1'})
+// The seeder hands these resolvers to PubsubVoter unwrapped. That only works while
+// pubsub-voting passes a `log` on every resolve call (it does since 0.7.16): a .bso resolver
+// throws without one, no vote bundle could be verified, and the tally would stay empty.
+test('votes name resolvers: a .bso resolver still rejects a call without a log', async () => {
+  const [resolver]: any[] = createBsoResolvers(['http://127.0.0.1:1'])
   await assert.rejects(() => resolver.resolve({name: 'example.bso'}), /"log" is required/)
+  await resolver.destroy({log: createLogger().child({namespace: 'test'})})
 })
 
-test('votes name resolvers: the wrapper supplies the log on resolve and destroy and keeps the rest', async () => {
-  const calls: any[] = []
-  const fake = {
-    key: 'bso-fake',
-    provider: 'fake',
-    canResolve: ({name}: {name: string}) => name.endsWith('.bso'),
-    resolve: async (opts: any) => {
-      calls.push(['resolve', opts])
-      return {publicKey: 'key'}
-    },
-    destroy: async (opts: any) => {
-      calls.push(['destroy', opts])
-    }
-  }
-  const log = () => {}
-  const urls: string[][] = []
-  const [wrapped] = createVotesNameResolvers(['https://rpc.example'], {
-    createResolvers: providers => {
-      urls.push(providers)
-      return [fake]
-    },
-    log
-  })
-
-  assert.deepEqual(urls, [['https://rpc.example']])
-  assert.equal(wrapped.key, 'bso-fake')
-  assert.equal(wrapped.provider, 'fake')
-  assert.equal(wrapped.canResolve({name: 'example.bso'}), true)
-  assert.equal(wrapped.canResolve({name: 'example.eth'}), false)
-
-  const abortSignal = new AbortController().signal
-  assert.deepEqual(await wrapped.resolve({name: 'example.bso', abortSignal}), {publicKey: 'key'})
-  await wrapped.destroy!()
-  assert.deepEqual(calls, [
-    ['resolve', {name: 'example.bso', abortSignal, log}],
-    ['destroy', {log}]
-  ])
-})
-
-test('votes name resolvers: the default wrapper builds one resolver per provider with a usable log', async () => {
-  const resolvers = createVotesNameResolvers(['http://127.0.0.1:1', 'http://127.0.0.1:2'])
+test('votes name resolvers: the .bso resolvers fit pubsub-voting\'s NameResolver and work when called its way', async () => {
+  const resolvers: NameResolver[] = createBsoResolvers(['http://127.0.0.1:1', 'http://127.0.0.1:2'])
   assert.equal(resolvers.length, 2)
   assert.ok(resolvers.every(resolver => resolver.canResolve({name: 'example.bso'})))
+  const log = createLogger().child({namespace: 'pubsub-voting:name-resolver:test'})
   // Unreachable provider: the call must fail on the network, not on a missing log.
   await assert.rejects(
-    () => resolvers[0].resolve({name: 'example.bso', abortSignal: AbortSignal.timeout(3000)}),
+    () => resolvers[0].resolve({name: 'example.bso', log, abortSignal: AbortSignal.timeout(3000)}),
     (error: any) => !/"log" is required/.test(String(error?.message))
   )
-  await Promise.all(resolvers.map(resolver => resolver.destroy!()))
+  await Promise.all(resolvers.map(resolver => resolver.destroy!({log})))
 })

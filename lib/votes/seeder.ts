@@ -5,7 +5,7 @@ import type {Contest, Criteria} from '@bitsocial/pubsub-voting'
 import type {CID} from 'multiformats/cid'
 import config from '../../config.ts'
 import {confirmKuboPublicAddrs, createVotesNode} from './node.ts'
-import {createVotesNameResolvers} from './name-resolvers.ts'
+import {createBsoResolvers} from '@bitsocial/bitsocial-cli/dist/common-utils/resolvers.js'
 import {chainClientFactory, checkChainClients} from './chains.ts'
 import {loadVotesCriteria} from './manifest.ts'
 import {describeLiveBundle, describeRootHeartbeat, describeRootRecord, parseGossipMessage} from './wire-log.ts'
@@ -194,8 +194,11 @@ const ensureVoter = async () => {
     helia,
     chains: chainClientFactory,
     // Votes carry community names, and a bundle whose name cannot be verified is never
-    // counted, so a seeder without working resolvers serves next to nothing.
-    nameResolvers: createVotesNameResolvers(config.votes.ethRpcUrls),
+    // counted, so a seeder without working resolvers serves next to nothing. These are the
+    // same .bso resolvers the daemon's pkc-js uses (bitsocial-cli's default provider list
+    // unless VOTES_ETH_RPC_URLS overrides). They need a `log` on every call, which
+    // pubsub-voting supplies itself since 0.7.16.
+    nameResolvers: createBsoResolvers(config.votes.ethRpcUrls),
     dataPath: config.votes.dataPath,
     httpRouterUrls: config.votes.httpRouterUrls
   })
