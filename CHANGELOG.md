@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.10.18](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.17...v0.10.18) (2026-11-30)
+
+Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.18`
+
+### Changes
+
+- fix(deps): upgrade @pkcprotocol/pkc-js 0.0.163 -> 0.0.167, bitsocial-cli 0.19.148 -> 0.20.1, pubsub-voting 0.7.12 -> 0.7.15 ([a2b4d5f](https://github.com/bitsocialnet/bitsocial-seeder/commit/a2b4d5fd5f92d352c8209050c024b4f5d020c1a0))
+- feat(votes): raise and expose the gossipsub per-peer topic limits ([30d5a08](https://github.com/bitsocialnet/bitsocial-seeder/commit/30d5a08983feab21a1f667e382c77dadbe1b628b))
+- feat(reachability): set up browser reachability for the bundled daemon and log who can connect ([6ad3a21](https://github.com/bitsocialnet/bitsocial-seeder/commit/6ad3a21c02236749a9d0930644229be6dadeec77))
+- docs(readme): document browser reachability, IPv6, firewall ports and the daemon log ([98da933](https://github.com/bitsocialnet/bitsocial-seeder/commit/98da9336ef05d02bd66a030fae8fe6c42e0d5ca3))
+- fix(reachability): forward SEEDER_REACHABILITY_SETUP_TIMEOUT_MS in docker-compose.yml ([ed2a2b9](https://github.com/bitsocialnet/bitsocial-seeder/commit/ed2a2b93289314365e6b1bb828fd85461e10b880))
+- fix(votes): default the gossipsub per-peer topic budget to 8 MiB and 8,000 subscriptions ([caf8a4c](https://github.com/bitsocialnet/bitsocial-seeder/commit/caf8a4c5475f87b9c06b91706866e4b2a493296f))
+- fix(reachability): return from a timed-out CLI call even when a descendant holds its pipes ([df61ad2](https://github.com/bitsocialnet/bitsocial-seeder/commit/df61ad253c84e3bbcaf46c0a5da31bc382d0b26a))
+
 ## [0.10.17](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.16...v0.10.17) (2026-11-26)
 
 Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.17`
