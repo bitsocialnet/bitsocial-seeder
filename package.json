@@ -40,8 +40,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@bitsocial/bitsocial-cli": "0.20.1",
-    "@bitsocial/bso-resolver": "0.1.0",
+    "@bitsocial/bitsocial-cli": "0.21.0",
+    "@bitsocial/bso-resolver": "0.2.0",
     "@bitsocial/pubsub-voting": "0.7.17",
     "@chainsafe/libp2p-noise": "17.0.0",
     "@chainsafe/libp2p-yamux": "8.0.1",
@@ -61,7 +61,7 @@
     "@libp2p/tcp": "11.0.32",
     "@libp2p/websockets": "10.1.25",
     "@multiformats/multiaddr": "13.0.3",
-    "@pkcprotocol/pkc-js": "0.0.167",
+    "@pkcprotocol/pkc-js": "0.0.169",
     "@pkcprotocol/pkc-logger": "0.3.1",
     "@russellthehippo/honker-node": "0.4.5",
     "blockstore-fs": "4.0.1",
