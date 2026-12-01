@@ -34,11 +34,13 @@ const providerDetails = (error: any) => {
 
 // Why one resolver failed, on one line and without the URL it called: a viem error's message
 // is a multi-line dump of the whole request, and its short form and details say enough.
+const oneLine = (text: string) => redactUrlsInText(text.replace(/\s+/g, ' ').trim())
+
 const resolverFailure = (error: any) => {
-  const short = typeof error?.shortMessage === 'string' ? error.shortMessage : errorMessage(error).split('\n')[0]
-  const details = providerDetails(error)
+  const short = oneLine(typeof error?.shortMessage === 'string' ? error.shortMessage : errorMessage(error).split('\n')[0])
+  const details = oneLine(providerDetails(error) || '')
   // Redacted before the parentheses go on: a URL ending the details would swallow the `)`.
-  return `${redactUrlsInText(short)}${details && details !== short ? ` (${redactUrlsInText(details)})` : ''}`
+  return `${short}${details && details !== short ? ` (${details})` : ''}`
 }
 
 // What to log for an error a contest emitted. When every resolver failed for a name,
