@@ -41,7 +41,7 @@
   },
   "dependencies": {
     "@bitsocial/bitsocial-cli": "0.20.1",
-    "@bitsocial/pubsub-voting": "0.7.16",
+    "@bitsocial/pubsub-voting": "0.7.17",
     "@chainsafe/libp2p-noise": "17.0.0",
     "@chainsafe/libp2p-yamux": "8.0.1",
     "@helia/bitswap": "4.0.20",
