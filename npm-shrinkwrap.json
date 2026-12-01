@@ -10,6 +10,7 @@
       "license": "GPL-3.0-or-later",
       "dependencies": {
         "@bitsocial/bitsocial-cli": "0.20.1",
+        "@bitsocial/bso-resolver": "0.1.0",
         "@bitsocial/pubsub-voting": "0.7.17",
         "@chainsafe/libp2p-noise": "17.0.0",
         "@chainsafe/libp2p-yamux": "8.0.1",
