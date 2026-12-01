@@ -10,7 +10,7 @@
       "license": "GPL-3.0-or-later",
       "dependencies": {
         "@bitsocial/bitsocial-cli": "0.20.1",
-        "@bitsocial/pubsub-voting": "0.7.16",
+        "@bitsocial/pubsub-voting": "0.7.17",
         "@chainsafe/libp2p-noise": "17.0.0",
         "@chainsafe/libp2p-yamux": "8.0.1",
         "@helia/bitswap": "4.0.20",
@@ -1026,9 +1026,9 @@
       }
     },
     "node_modules/@bitsocial/pubsub-voting": {
-      "version": "0.7.16",
-      "resolved": "https://registry.npmjs.org/@bitsocial/pubsub-voting/-/pubsub-voting-0.7.16.tgz",
-      "integrity": "sha512-pwT79YOQKXizMW++zJsQTUZGbRLToV+Q585dBfos5lxVrffbcCmDDYFQ4L0WLP/svUoGPwfDEbPyOSHZEDIZvQ==",
+      "version": "0.7.17",
+      "resolved": "https://registry.npmjs.org/@bitsocial/pubsub-voting/-/pubsub-voting-0.7.17.tgz",
+      "integrity": "sha512-ROfs3o/1qt0BJY8lXI7T7oyIxU3zAphL3PGXiATTui8l0rU+yJn2TXel9WyLzybyURAkqdPlhxI+bMtClWN4Fg==",
       "license": "GPL-3.0-or-later",
       "dependencies": {
         "@ipld/dag-cbor": "10.0.2",
