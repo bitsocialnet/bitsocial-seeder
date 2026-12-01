@@ -52,7 +52,8 @@ test('votes name resolvers: a key never carries the API key of its RPC URL', asy
 test('votes name resolvers: an all-resolvers-failed error is logged with each provider\'s reason, on one line, without URLs', async () => {
   const viemError: any = new Error('RPC Request failed.\n\nURL: https://mainnet.infura.io/v3/SECRET\nRequest body: {"method":"eth_call"}\n\nDetails: rate limited')
   viemError.shortMessage = 'RPC Request failed.'
-  viemError.details = 'rate limited by https://mainnet.infura.io/v3/SECRET'
+  // a provider's reason can span lines; the log line must not
+  viemError.details = 'rate limited\nby https://mainnet.infura.io/v3/SECRET'
   const error = new AllNameResolversFailedError('example.bso', {
     'bso-https://mainnet.infura.io/v3/SECRET': {provider: 'https://mainnet.infura.io', index: 0, error: viemError},
     'bso-https://eth.drpc.org': {provider: 'https://eth.drpc.org', index: 1, error: new Error('fetch failed\nsecond line')}
