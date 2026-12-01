@@ -21,13 +21,24 @@ export const createNameResolvers = (urls: string[]) => {
   })
 }
 
+// The provider's own words for a failure ("Too Many Requests", "rate limit exceeded"). viem
+// keeps them in a string `details`; bso-resolver replaces that field on the outermost error
+// with an object describing the lookup, so the string is found on one of the causes.
+const providerDetails = (error: any) => {
+  for (let current = error, depth = 0; current && depth < 5; current = current.cause, depth++) {
+    if (typeof current.details === 'string' && current.details !== '') {
+      return current.details
+    }
+  }
+}
+
 // Why one resolver failed, on one line and without the URL it called: a viem error's message
 // is a multi-line dump of the whole request, and its short form and details say enough.
 const resolverFailure = (error: any) => {
   const short = typeof error?.shortMessage === 'string' ? error.shortMessage : errorMessage(error).split('\n')[0]
+  const details = providerDetails(error)
   // Redacted before the parentheses go on: a URL ending the details would swallow the `)`.
-  const details = typeof error?.details === 'string' && error.details !== '' ? ` (${redactUrlsInText(error.details)})` : ''
-  return `${redactUrlsInText(short)}${details}`
+  return `${redactUrlsInText(short)}${details && details !== short ? ` (${redactUrlsInText(details)})` : ''}`
 }
 
 // What to log for an error a contest emitted. When every resolver failed for a name,
@@ -38,6 +49,12 @@ export const describeContestError = (error: any) => {
   if (!resolverErrors || typeof resolverErrors !== 'object') {
     return errorMessage(error)
   }
-  const failures = Object.values(resolverErrors).map((entry: any) => `${redactUrlsInText(String(entry?.provider))}: ${resolverFailure(entry?.error)}`)
+  const entries: any[] = Object.values(resolverErrors)
+  const labels = entries.map(entry => redactUrlsInText(String(entry?.provider)))
+  const failures = entries.map((entry, i) => {
+    // Two resolvers of one origin are told apart by their position in VOTES_ETH_RPC_URLS.
+    const position = labels.indexOf(labels[i]) !== labels.lastIndexOf(labels[i]) ? `#${Number(entry?.index) + 1}` : ''
+    return `${labels[i]}${position}: ${resolverFailure(entry?.error)}`
+  })
   return `all ${failures.length} name resolvers failed for ${error.details.name}: ${failures.join('; ')}`
 }

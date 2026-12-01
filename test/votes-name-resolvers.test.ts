@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import http from 'node:http'
 import {createLogger} from '@pkcprotocol/pkc-logger'
 import {DEFAULT_PROVIDERS} from '@bitsocial/bitsocial-cli/dist/common-utils/resolvers.js'
 import {AllNameResolversFailedError} from '@bitsocial/pubsub-voting'
@@ -62,4 +63,33 @@ test('votes name resolvers: an all-resolvers-failed error is logged with each pr
 
 test('votes name resolvers: any other contest error is logged by its message', async () => {
   assert.equal(describeContestError(new Error('boom')), 'boom')
+})
+
+test('votes name resolvers: the reason a real resolver gives for a rate-limited provider reaches the log line', async () => {
+  // A real BsoResolver against a provider answering 429: bso-resolver overwrites the error's
+  // `details` with an object, so the provider's words have to be found on a cause.
+  const server = http.createServer((_request, response) => {
+    response.writeHead(429, {'content-type': 'application/json'})
+    response.end(JSON.stringify({message: 'rate limited'}))
+  })
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  const {port} = server.address() as {port: number}
+  const urls = [`http://127.0.0.1:${port}/v3/SECRET1`, `http://127.0.0.1:${port}/v3/SECRET2`]
+  const resolvers: any[] = createNameResolvers(urls)
+  const log = createLogger().child({namespace: 'pubsub-voting:name-resolver:test'})
+  try {
+    const resolverErrors: any = {}
+    for (const [index, resolver] of resolvers.entries()) {
+      const error = await resolver.resolve({name: 'example.bso', log, abortSignal: AbortSignal.timeout(10000)}).then(() => undefined, (e: any) => e)
+      assert.ok(error, 'the resolver fails')
+      resolverErrors[resolver.key] = {provider: `http://127.0.0.1:${port}`, index, error}
+    }
+    const line = describeContestError(new AllNameResolversFailedError('example.bso', resolverErrors))
+    assert.equal(line, `all 2 name resolvers failed for example.bso: http://127.0.0.1:${port}#1: HTTP request failed. (Too Many Requests); http://127.0.0.1:${port}#2: HTTP request failed. (Too Many Requests)`)
+    assert.doesNotMatch(line, /SECRET|\n/)
+  }
+  finally {
+    await Promise.all(resolvers.map(resolver => resolver.destroy({log})))
+    await new Promise(resolve => server.close(resolve))
+  }
 })
