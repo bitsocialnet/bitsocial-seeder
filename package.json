@@ -61,7 +61,7 @@
     "@libp2p/tcp": "11.0.32",
     "@libp2p/websockets": "10.1.25",
     "@multiformats/multiaddr": "13.0.3",
-    "@pkcprotocol/pkc-js": "0.0.169",
+    "@pkcprotocol/pkc-js": "0.0.170",
     "@pkcprotocol/pkc-logger": "0.3.1",
     "@russellthehippo/honker-node": "0.4.5",
     "blockstore-fs": "4.0.1",
