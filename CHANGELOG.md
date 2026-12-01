@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.10.20](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.19...v0.10.20) (2026-12-01)
+
+Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.20`
+
+### Changes
+
+- fix(deps): upgrade @bitsocial/pubsub-voting 0.7.16 -> 0.7.17 so name lookups fail over across RPC providers ([b88a24d](https://github.com/bitsocialnet/bitsocial-seeder/commit/b88a24df08eddac254c9639b685914306aa1f062))
+- fix(votes): log why each name resolver failed and keep RPC API keys out of resolver keys ([92059d6](https://github.com/bitsocialnet/bitsocial-seeder/commit/92059d6f4a475d04855a9218580de4e05ea73a68))
+- fix(votes): read a failed resolver's reason from the error's cause chain ([490d42b](https://github.com/bitsocialnet/bitsocial-seeder/commit/490d42b34d61dd1b90197c32dfe3d24fb19362d1))
+- fix(deps): upgrade bitsocial-cli 0.20.1 -> 0.21.0, bso-resolver 0.1.0 -> 0.2.0, @pkcprotocol/pkc-js 0.0.167 -> 0.0.169 ([53f09cb](https://github.com/bitsocialnet/bitsocial-seeder/commit/53f09cb63e0aadf2513152949c0a18720e94d390))
+- fix(deps): upgrade @pkcprotocol/pkc-js 0.0.169 -> 0.0.170 ([93f125d](https://github.com/bitsocialnet/bitsocial-seeder/commit/93f125d91d69be5906dae6129137137a101fe4a0))
+- fix(votes): keep a resolver failure on one line when the provider's reason spans several ([73c5ae0](https://github.com/bitsocialnet/bitsocial-seeder/commit/73c5ae037501bd8a0ed72b1fb518d31c8a89000d))
+
 ## [0.10.19](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.18...v0.10.19) (2026-12-01)
 
 Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.19`
