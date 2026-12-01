@@ -5,7 +5,7 @@ import type {Contest, Criteria} from '@bitsocial/pubsub-voting'
 import type {CID} from 'multiformats/cid'
 import config from '../../config.ts'
 import {confirmKuboPublicAddrs, createVotesNode} from './node.ts'
-import {createBsoResolvers} from '@bitsocial/bitsocial-cli/dist/common-utils/resolvers.js'
+import {createNameResolvers, describeContestError} from './name-resolvers.ts'
 import {chainClientFactory, checkChainClients} from './chains.ts'
 import {loadVotesCriteria} from './manifest.ts'
 import {errorMessage, log, rootLogger} from '../log.ts'
@@ -201,8 +201,8 @@ const ensureVoter = async () => {
     // counted, so a seeder without working resolvers serves next to nothing. These are the
     // same .bso resolvers the daemon's pkc-js uses (bitsocial-cli's default provider list
     // unless VOTES_ETH_RPC_URLS overrides). They need a `log` on every call, which
-    // pubsub-voting supplies itself since 0.7.16.
-    nameResolvers: createBsoResolvers(config.votes.ethRpcUrls),
+    // pubsub-voting supplies itself since 0.7.16, and it fails over between them since 0.7.17.
+    nameResolvers: createNameResolvers(config.votes.ethRpcUrls),
     dataPath: config.votes.dataPath,
     httpRouterUrls: config.votes.httpRouterUrls,
     // The voter logs into the seeder's root, under its own pubsub-voting:* namespaces (the
@@ -240,7 +240,7 @@ const joinContest = async (cidString: string, criteria: Criteria) => {
   const contest = await voter!.createContest({criteria})
   const entry = {contest, criteria, updated: false, lastLoggedAt: 0}
   contest.on('update', () => logContestUpdate(entry))
-  contest.on('error', logError('contest', contestLog(criteria)))
+  contest.on('error', (error: any) => contestLog(criteria).error(`contest error: ${describeContestError(error)}`))
   contestsSeeding.set(cidString, entry)
   await contest.update()
   entry.updated = true

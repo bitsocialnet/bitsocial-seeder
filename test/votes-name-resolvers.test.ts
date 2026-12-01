@@ -1,20 +1,22 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {createLogger} from '@pkcprotocol/pkc-logger'
-import {createBsoResolvers} from '@bitsocial/bitsocial-cli/dist/common-utils/resolvers.js'
+import {DEFAULT_PROVIDERS} from '@bitsocial/bitsocial-cli/dist/common-utils/resolvers.js'
+import {AllNameResolversFailedError} from '@bitsocial/pubsub-voting'
+import {createNameResolvers, describeContestError} from '../lib/votes/name-resolvers.ts'
 import type {NameResolver} from '@bitsocial/pubsub-voting'
 
 // The seeder hands these resolvers to PubsubVoter unwrapped. That only works while
 // pubsub-voting passes a `log` on every resolve call (it does since 0.7.16): a .bso resolver
 // throws without one, no vote bundle could be verified, and the tally would stay empty.
 test('votes name resolvers: a .bso resolver still rejects a call without a log', async () => {
-  const [resolver]: any[] = createBsoResolvers(['http://127.0.0.1:1'])
+  const [resolver]: any[] = createNameResolvers(['http://127.0.0.1:1'])
   await assert.rejects(() => resolver.resolve({name: 'example.bso'}), /"log" is required/)
   await resolver.destroy({log: createLogger().child({namespace: 'test'})})
 })
 
 test('votes name resolvers: the .bso resolvers fit pubsub-voting\'s NameResolver and work when called its way', async () => {
-  const resolvers: NameResolver[] = createBsoResolvers(['http://127.0.0.1:1', 'http://127.0.0.1:2'])
+  const resolvers: NameResolver[] = createNameResolvers(['http://127.0.0.1:1', 'http://127.0.0.1:2'])
   assert.equal(resolvers.length, 2)
   assert.ok(resolvers.every(resolver => resolver.canResolve({name: 'example.bso'})))
   const log = createLogger().child({namespace: 'pubsub-voting:name-resolver:test'})
@@ -24,4 +26,40 @@ test('votes name resolvers: the .bso resolvers fit pubsub-voting\'s NameResolver
     (error: any) => !/"log" is required/.test(String(error?.message))
   )
   await Promise.all(resolvers.map(resolver => resolver.destroy!({log})))
+})
+
+test('votes name resolvers: default to the bitsocial-cli provider list, in its order', async () => {
+  const resolvers = createNameResolvers([])
+  assert.deepEqual(resolvers.map(resolver => resolver.provider), DEFAULT_PROVIDERS)
+})
+
+test('votes name resolvers: a key never carries the API key of its RPC URL', async () => {
+  const resolvers = createNameResolvers([
+    'https://mainnet.infura.io/v3/SECRET1',
+    'https://eth.drpc.org',
+    'https://mainnet.infura.io/v3/SECRET2',
+    'https://rpc.example/?apikey=SECRET3'
+  ])
+  const keys = resolvers.map(resolver => resolver.key)
+  assert.ok(keys.every(key => !/SECRET/.test(key)), keys.join(' '))
+  assert.equal(new Set(keys).size, keys.length, 'keys stay unique')
+  assert.equal(keys[1], 'bso-https://eth.drpc.org')
+  // the resolver still calls the full URL
+  assert.equal(resolvers[0].provider, 'https://mainnet.infura.io/v3/SECRET1')
+})
+
+test('votes name resolvers: an all-resolvers-failed error is logged with each provider\'s reason, on one line, without URLs', async () => {
+  const viemError: any = new Error('RPC Request failed.\n\nURL: https://mainnet.infura.io/v3/SECRET\nRequest body: {"method":"eth_call"}\n\nDetails: rate limited')
+  viemError.shortMessage = 'RPC Request failed.'
+  viemError.details = 'rate limited by https://mainnet.infura.io/v3/SECRET'
+  const error = new AllNameResolversFailedError('example.bso', {
+    'bso-https://mainnet.infura.io/v3/SECRET': {provider: 'https://mainnet.infura.io', index: 0, error: viemError},
+    'bso-https://eth.drpc.org': {provider: 'https://eth.drpc.org', index: 1, error: new Error('fetch failed\nsecond line')}
+  } as any)
+  const line = describeContestError(error)
+  assert.equal(line, 'all 2 name resolvers failed for example.bso: https://mainnet.infura.io: RPC Request failed. (rate limited by https://mainnet.infura.io/…); https://eth.drpc.org: fetch failed')
+})
+
+test('votes name resolvers: any other contest error is logged by its message', async () => {
+  assert.equal(describeContestError(new Error('boom')), 'boom')
 })
