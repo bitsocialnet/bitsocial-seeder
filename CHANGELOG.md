@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.10.19](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.18...v0.10.19) (2026-12-01)
+
+Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.19`
+
+### Changes
+
+- fix(deps): upgrade @bitsocial/pubsub-voting 0.7.15 -> 0.7.16 and drop the name-resolver log wrapper ([0a358bd](https://github.com/bitsocialnet/bitsocial-seeder/commit/0a358bdfc247b5e705bce3a15bf01fddf0a7d98a))
+- feat(logging): log through pkc-logger with namespaces and tags ([bde94a3](https://github.com/bitsocialnet/bitsocial-seeder/commit/bde94a36744fb7894d6654b7490ff6b6ce02d8b9))
+- fix(logging): keep trace lines off by default and make the log tests independent of DEBUG ([524e9a9](https://github.com/bitsocialnet/bitsocial-seeder/commit/524e9a9e5469c7e6fe3557c396b0afa6ac702f67))
+
 ## [0.10.18](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.17...v0.10.18) (2026-11-30)
 
 Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.18`
