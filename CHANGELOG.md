@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.21](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.20...v0.10.21) (2026-12-07)
+
+Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.21`
+
+### Changes
+
+- fix(deps): upgrade @pkcprotocol/pkc-js 0.0.170 -> 0.0.172 (#46) [skip github-alerts] ([1f8cfc9](https://github.com/bitsocialnet/bitsocial-seeder/commit/1f8cfc9bbe9c5a7f8efad25de911d3a32eead163))
+
 ## [0.10.20](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.19...v0.10.20) (2026-12-01)
 
 Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.20`
