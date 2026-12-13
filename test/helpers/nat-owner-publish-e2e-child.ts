@@ -64,7 +64,7 @@ const waitFor = async <T>(description: string, timeoutMs: number, check: () => P
 const tmpDir = process.env.SEEDER_E2E_TMP
 assert.ok(tmpDir, 'SEEDER_E2E_TMP must point at the test tmp directory')
 const repoRoot = path.resolve(import.meta.dirname, '..', '..')
-const kuboBinary: string = require('kubo').path()
+const kuboBinary: string = require('@pkcprotocol/kubo').path()
 
 // Kubo repos are pre-initialized so bitsocial-cli preserves our config (it only applies its
 // defaults to a repo it created itself). Every "auto" placeholder kubo 0.37+ expands via

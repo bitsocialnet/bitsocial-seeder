@@ -13,10 +13,10 @@ const repoRoot = path.resolve(import.meta.dirname, '..')
 // better-sqlite3 bindings the bitsocial-cli daemon needs.
 const getSkipReason = () => {
   try {
-    require('kubo').path()
+    require('@pkcprotocol/kubo').path()
   }
   catch {
-    return `kubo binary not installed — run 'npm rebuild kubo' (or set KUBO_BINARY)`
+    return `kubo binary not installed — run 'npm rebuild @pkcprotocol/kubo' (or set KUBO_BINARY)`
   }
   const bindings = spawnSync(process.execPath, ['-e', `require('better-sqlite3')`], {cwd: repoRoot, encoding: 'utf8'})
   if (bindings.status !== 0) {
