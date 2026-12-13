@@ -57,7 +57,7 @@
         "typescript": "7.0.2"
       },
       "engines": {
-        "node": ">=24.22.3",
+        "node": "^24.22.3 || >=26.13.1",
         "npm": ">=11 <12"
       },
       "optionalDependencies": {

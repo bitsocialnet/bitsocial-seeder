@@ -87,13 +87,13 @@ Compose pulls `ghcr.io/bitsocialnet/bitsocial-seeder:latest` by default. To pin 
 
 ### Run without Docker (npm)
 
-For local testing or Node-first operators (Node 24+ and npm 11 required):
+For local testing or Node-first operators (Node.js 24.22.3+ or 26.13.1+ and npm 11 required):
 
 ```sh
 npx @bitsocial/bitsocial-seeder
 ```
 
-Or install globally with Node.js 24.22.3+ and npm 11:
+Or install globally with Node.js 24.22.3+ (or 26.13.1+) and npm 11:
 
 ```sh
 npm install -g @bitsocial/bitsocial-seeder
