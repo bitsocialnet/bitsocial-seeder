@@ -334,7 +334,7 @@ The check is a handshake made from the seeder's own machine, so it cannot see a 
 To see the addresses kubo announces:
 
 ```sh
-docker compose exec bitsocial-seeder sh -c 'IPFS_PATH=/data/bitsocial/.bitsocial-cli.ipfs node_modules/kubo/kubo/ipfs id'
+docker compose exec bitsocial-seeder sh -c 'IPFS_PATH=/data/bitsocial/.bitsocial-cli.ipfs node_modules/.bin/ipfs id'
 ```
 
 Browser-dialable addresses are the ones ending in `/tls/ws` or `/tls/sni/.../ws`, and the `/webtransport/certhash/...` ones. A seeder that lists none of them is invisible to browsers.
