@@ -42,7 +42,7 @@ process.env.SEEDER_DAEMON_READY_TIMEOUT_MS = process.env.SEEDER_DAEMON_READY_TIM
 // bitsocial-cli sees the existing repo and preserves this config.
 const ipfsPath = path.join(dataPath, '.bitsocial-cli.ipfs')
 fs.mkdirSync(ipfsPath, {recursive: true})
-const kuboBinary: string = require('kubo').path()
+const kuboBinary: string = require('@pkcprotocol/kubo').path()
 const initResult = spawnSync(kuboBinary, ['init', '--profile', 'server'], {
   env: {...process.env, IPFS_PATH: ipfsPath},
   encoding: 'utf8'

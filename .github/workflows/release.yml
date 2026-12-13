@@ -31,6 +31,11 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+        env:
+          # Authenticates the bitsocial-cli postinstall's GitHub releases API calls for the
+          # web UIs, which 403 on the shared runner IP's unauthenticated rate limit and then
+          # fail the install. Same fix as the image build below.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Run tests
         run: npm test
@@ -113,6 +118,9 @@ jobs:
       # against a node_modules with no @types/node and failed on every global in start.ts.
       - name: Install dependencies
         run: npm ci
+        env:
+          # Authenticates the bitsocial-cli postinstall's web UI downloads, as in the test job.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # release-it derives the next version from the conventional commits since the last
       # tag, so nothing here reads a hand-edited version. It would bump for *any* commit
@@ -208,6 +216,10 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
+          # Authenticates the bitsocial-cli postinstall's GitHub releases API calls, as in the
+          # build job. See the Dockerfile.
+          secrets: |
+            github_token=${{ secrets.GITHUB_TOKEN }}
           push: true
           tags: |
             ghcr.io/${{ github.repository }}:${{ steps.release.outputs.version }}

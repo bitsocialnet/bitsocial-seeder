@@ -94,3 +94,16 @@ test('votes name resolvers: the reason a real resolver gives for a rate-limited 
     await new Promise(resolve => server.close(resolve))
   }
 })
+
+// pubsub-voting 0.8.0 tests a community name's spelling with each resolver's normalize()
+// before any lookup (bso-resolver 0.3 throws from resolve() for a name not in normalized
+// form, which would otherwise read as an RPC outage), and its PubsubVoter constructor throws
+// for a resolver without normalize(). The seeder's resolvers must provide it.
+test('votes name resolvers: each resolver provides the normalize() pubsub-voting checks a name with', async () => {
+  const resolvers = createNameResolvers(['http://127.0.0.1:1', 'http://127.0.0.1:2'])
+  for (const resolver of resolvers) {
+    assert.equal(typeof resolver.normalize, 'function')
+    assert.equal(resolver.normalize({name: 'example.bso'}), 'example.bso')
+    assert.equal(resolver.normalize({name: 'Memes.bso'}), 'memes.bso')
+  }
+})

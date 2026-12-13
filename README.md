@@ -87,13 +87,13 @@ Compose pulls `ghcr.io/bitsocialnet/bitsocial-seeder:latest` by default. To pin 
 
 ### Run without Docker (npm)
 
-For local testing or Node-first operators (Node 24+ and npm 11 required):
+For local testing or Node-first operators (Node.js 24.22.3+ or 26.13.1+ and npm 11 required):
 
 ```sh
 npx @bitsocial/bitsocial-seeder
 ```
 
-Or install globally with Node.js 24+ and npm 11:
+Or install globally with Node.js 24.22.3+ (or 26.13.1+) and npm 11:
 
 ```sh
 npm install -g @bitsocial/bitsocial-seeder
@@ -334,7 +334,7 @@ The check is a handshake made from the seeder's own machine, so it cannot see a 
 To see the addresses kubo announces:
 
 ```sh
-docker compose exec bitsocial-seeder sh -c 'IPFS_PATH=/data/bitsocial/.bitsocial-cli.ipfs node_modules/kubo/kubo/ipfs id'
+docker compose exec bitsocial-seeder sh -c 'IPFS_PATH=/data/bitsocial/.bitsocial-cli.ipfs node_modules/.bin/ipfs id'
 ```
 
 Browser-dialable addresses are the ones ending in `/tls/ws` or `/tls/sni/.../ws`, and the `/webtransport/certhash/...` ones. A seeder that lists none of them is invisible to browsers.

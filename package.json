@@ -13,7 +13,7 @@
   "author": "Bitsocial Forge",
   "license": "GPL-3.0-or-later",
   "engines": {
-    "node": ">=24",
+    "node": "^24.22.3 || >=26.13.1",
     "npm": ">=11 <12"
   },
   "main": "dist/start.js",
@@ -40,9 +40,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@bitsocial/bitsocial-cli": "0.21.0",
-    "@bitsocial/bso-resolver": "0.2.0",
-    "@bitsocial/pubsub-voting": "0.7.17",
+    "@bitsocial/bitsocial-cli": "0.25.0",
+    "@bitsocial/bso-resolver": "0.3.2",
+    "@bitsocial/pubsub-voting": "0.8.0",
     "@chainsafe/libp2p-noise": "17.0.0",
     "@chainsafe/libp2p-yamux": "8.0.1",
     "@helia/bitswap": "4.0.20",
@@ -61,7 +61,7 @@
     "@libp2p/tcp": "11.0.32",
     "@libp2p/websockets": "10.1.25",
     "@multiformats/multiaddr": "13.0.3",
-    "@pkcprotocol/pkc-js": "0.0.176",
+    "@pkcprotocol/pkc-js": "0.0.185",
     "@pkcprotocol/pkc-logger": "0.3.1",
     "@russellthehippo/honker-node": "0.4.5",
     "blockstore-fs": "4.0.1",
@@ -71,11 +71,11 @@
     "javascript-time-ago": "2.5.10",
     "kubo-rpc-client": "6.1.0",
     "libp2p": "3.5.1",
-    "multiformats": "14.0.5",
+    "multiformats": "14.0.7",
     "p-limit": "7.3.3",
     "string-strip-html": "13.4.8",
     "strip-json-comments": "5.0.3",
-    "viem": "2.57.4",
+    "viem": "2.58.10",
     "yargs": "17.7.1"
   },
   "repository": {
@@ -106,7 +106,6 @@
     "serve-static@<1.16.0": "1.16.0",
     "undici@6": "6.29.1",
     "undici@7": "7.30.1",
-    "undici@8": "8.12.3",
     "uuid@13": "13.0.1",
     "ws@8": "8.23.1",
     "@libp2p/gossipsub@16": "16.0.5",
