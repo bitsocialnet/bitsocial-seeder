@@ -1,6 +1,28 @@
-import {BsoResolver} from '@bitsocial/bso-resolver'
+import {BsoResolver, normalizeBsoName} from '@bitsocial/bso-resolver'
 import {DEFAULT_PROVIDERS, redactProviderUrl, redactUrlsInText} from '@bitsocial/bitsocial-cli/dist/common-utils/resolvers.js'
 import {errorMessage} from '../log.ts'
+
+const isNormalizedName = (name: string) => {
+  try {
+    return normalizeBsoName({name}) === name
+  }
+  catch {
+    // A name with a character ENS normalization forbids has no normalized spelling.
+    return false
+  }
+}
+
+// Since bso-resolver 0.3.0, resolve() throws for a .bso name that is not in normalized form
+// ("Memes.bso"). pubsub-voting (0.7.17) does not test the spelling first, so when every
+// resolver throws it takes the name for an RPC outage: it marks each healthy RPC failed and
+// re-queues the vote with backoff instead of dropping it. Refusing the name in canResolve, as
+// pkc-js does before any lookup, makes pubsub-voting drop the vote as one no resolver handles
+// (an uncached `ignore`), and no RPC is called.
+class NormalizedBsoResolver extends BsoResolver {
+  override canResolve({name}: {name: string}) {
+    return super.canResolve({name}) && isNormalizedName(name)
+  }
+}
 
 // The .bso name resolvers handed to pubsub-voting, one per RPC URL (bitsocial-cli's default
 // provider list unless VOTES_ETH_RPC_URLS overrides). pubsub-voting asks them in this order
@@ -17,7 +39,7 @@ export const createNameResolvers = (urls: string[]) => {
     const label = `bso-${redactProviderUrl(provider)}`
     const count = (seen.get(label) || 0) + 1
     seen.set(label, count)
-    return new BsoResolver({key: count === 1 ? label : `${label}#${count}`, provider})
+    return new NormalizedBsoResolver({key: count === 1 ? label : `${label}#${count}`, provider})
   })
 }
 

@@ -94,3 +94,14 @@ test('votes name resolvers: the reason a real resolver gives for a rate-limited 
     await new Promise(resolve => server.close(resolve))
   }
 })
+
+// bso-resolver 0.3 throws when resolving a name that is not in normalized form, and
+// pubsub-voting would count that as every RPC being down. The resolvers must decline such a
+// name up front so the vote is dropped and no RPC is called.
+test('votes name resolvers: a .bso name not in normalized form is declined before any lookup', async () => {
+  const resolvers = createNameResolvers(['http://127.0.0.1:1'])
+  assert.equal(resolvers[0].canResolve({name: 'example.bso'}), true)
+  for (const name of ['Example.bso', 'EXAMPLE.BSO', 'exa mple.bso', 'example.eth', 'example']) {
+    assert.equal(resolvers[0].canResolve({name}), false, name)
+  }
+})
