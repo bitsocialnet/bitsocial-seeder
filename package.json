@@ -42,7 +42,7 @@
   "dependencies": {
     "@bitsocial/bitsocial-cli": "0.25.0",
     "@bitsocial/bso-resolver": "0.3.2",
-    "@bitsocial/pubsub-voting": "0.7.17",
+    "@bitsocial/pubsub-voting": "0.8.0",
     "@chainsafe/libp2p-noise": "17.0.0",
     "@chainsafe/libp2p-yamux": "8.0.1",
     "@helia/bitswap": "4.0.20",
@@ -71,11 +71,11 @@
     "javascript-time-ago": "2.5.10",
     "kubo-rpc-client": "6.1.0",
     "libp2p": "3.5.1",
-    "multiformats": "14.0.5",
+    "multiformats": "14.0.7",
     "p-limit": "7.3.3",
     "string-strip-html": "13.4.8",
     "strip-json-comments": "5.0.3",
-    "viem": "2.57.4",
+    "viem": "2.58.10",
     "yargs": "17.7.1"
   },
   "repository": {
