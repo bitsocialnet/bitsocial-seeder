@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.23](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.22...v0.10.23) (2026-12-13)
+
+Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.23`
+
+### Changes
+
+- fix(deps): upgrade pkc-js 0.0.185, bitsocial-cli 0.25.0, bso-resolver 0.3.2, pubsub-voting 0.8.0 (#50) ([99eb446](https://github.com/bitsocialnet/bitsocial-seeder/commit/99eb446900a5d212ab83e3f2d8c0a507a7b7df25))
+
 ## [0.10.22](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.21...v0.10.22) (2026-12-09)
 
 Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.22`
