@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.24](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.23...v0.10.24) (2026-12-19)
+
+Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.24`
+
+### Changes
+
+- fix(config): remove third-party HTTP routers from the votes defaults (#52) ([e308d08](https://github.com/bitsocialnet/bitsocial-seeder/commit/e308d08c42b24370f225327c167fda12369dc0ac))
+
 ## [0.10.23](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.22...v0.10.23) (2026-12-13)
 
 Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.23`
