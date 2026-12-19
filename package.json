@@ -40,7 +40,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@bitsocial/bitsocial-cli": "0.25.0",
+    "@bitsocial/bitsocial-cli": "0.27.0",
     "@bitsocial/bso-resolver": "0.3.2",
     "@bitsocial/pubsub-voting": "0.8.0",
     "@chainsafe/libp2p-noise": "17.0.0",

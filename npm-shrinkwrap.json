@@ -9,7 +9,7 @@
       "version": "0.10.23",
       "license": "GPL-3.0-or-later",
       "dependencies": {
-        "@bitsocial/bitsocial-cli": "0.25.0",
+        "@bitsocial/bitsocial-cli": "0.27.0",
         "@bitsocial/bso-resolver": "0.3.2",
         "@bitsocial/pubsub-voting": "0.8.0",
         "@chainsafe/libp2p-noise": "17.0.0",
@@ -433,9 +433,9 @@
       }
     },
     "node_modules/@bitsocial/bitsocial-cli": {
-      "version": "0.25.0",
-      "resolved": "https://registry.npmjs.org/@bitsocial/bitsocial-cli/-/bitsocial-cli-0.25.0.tgz",
-      "integrity": "sha512-ezB2vH8qYsYkgrpLgaQAzKta/YGEq9ZruSBKzK1NhGuv24lEGvs7/3YdZoWuSsurINVuc9W69JhQGGcDaNm22w==",
+      "version": "0.27.0",
+      "resolved": "https://registry.npmjs.org/@bitsocial/bitsocial-cli/-/bitsocial-cli-0.27.0.tgz",
+      "integrity": "sha512-suLQoEo7n462lQ+I5zaix3AVprDBoHyH34rjJUrXngVN2fJ3/gROMKKgjZp/RuUr+JtKNI/9nKpdQdi7qz0BTg==",
       "hasInstallScript": true,
       "license": "GPL-3.0-or-later",
       "dependencies": {
@@ -450,8 +450,8 @@
         "@oclif/plugin-help": "6.2.36",
         "@oclif/plugin-not-found": "3.2.73",
         "@oclif/table": "0.5.1",
-        "@pkcprotocol/kubo": "0.43.2-pkc.2",
-        "@pkcprotocol/pkc-js": "0.0.185",
+        "@pkcprotocol/kubo": "0.43.2-pkc.12",
+        "@pkcprotocol/pkc-js": "0.0.194",
         "@pkcprotocol/pkc-logger": "0.3.1",
         "dataobject-parser": "1.2.22",
         "decompress": "4.2.1",
@@ -470,51 +470,7 @@
         "bitsocial": "bin/run"
       },
       "engines": {
-        "node": "^22.23.5 || ^24.22.3 || >=26.13.1"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@ipld/dag-cbor": {
-      "version": "9.2.7",
-      "resolved": "https://registry.npmjs.org/@ipld/dag-cbor/-/dag-cbor-9.2.7.tgz",
-      "integrity": "sha512-ZmfXmElRWATr+hoUTSAOr6HUcjVhOcNHDqgczc76qte2DHHFEK0ZhNzUcdTDQhF/VSIvf2ioaRTRLWwLc83sNw==",
-      "license": "Apache-2.0 OR MIT",
-      "dependencies": {
-        "cborg": "^5.0.1",
-        "multiformats": "^13.1.0"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@ipld/dag-cbor/node_modules/cborg": {
-      "version": "5.1.11",
-      "resolved": "https://registry.npmjs.org/cborg/-/cborg-5.1.11.tgz",
-      "integrity": "sha512-oc6Pzg/gkTobxHZNgMmny+G99dOeBMbAmnGHcZWMKtolxZBIVwfi0Pj0khxEtNU8HMFdbT5sK0HmtgecDUPP0A==",
-      "license": "Apache-2.0",
-      "bin": {
-        "cborg": "lib/bin.js"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@ipld/dag-cbor/node_modules/multiformats": {
-      "version": "13.4.2",
-      "resolved": "https://registry.npmjs.org/multiformats/-/multiformats-13.4.2.tgz",
-      "integrity": "sha512-eh6eHCrRi1+POZ3dA+Dq1C6jhP1GNtr9CRINMb67OKzqW9I5DUuZM/3jLPlzhgpGeiNUlEGEbkCYChXMCc/8DQ==",
-      "license": "Apache-2.0 OR MIT"
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@ipld/dag-json": {
-      "version": "11.0.1",
-      "resolved": "https://registry.npmjs.org/@ipld/dag-json/-/dag-json-11.0.1.tgz",
-      "integrity": "sha512-cMDD0yWkUruqhbLDwAWaV5q92hYKQDP2xP0n+yZp0oxsC68Pw+xFZNc9rj0v2n5m5m/Aa1A+Qlb2tY3NjQMsWg==",
-      "license": "Apache-2.0 OR MIT",
-      "dependencies": {
-        "cborg": "^6.1.1",
-        "multiformats": "^14.0.0"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@ipld/dag-json/node_modules/cborg": {
-      "version": "6.2.1",
-      "resolved": "https://registry.npmjs.org/cborg/-/cborg-6.2.1.tgz",
-      "integrity": "sha512-DwiF3Jd5RW6kJuTQMzQb/sdZD03utp15EcQNOMTvE/ZYCdDPzETsGOY5lj8imKxbsEuYvOzcMSiKLiT4C2/2Lw==",
-      "license": "Apache-2.0",
-      "bin": {
-        "cborg": "lib/bin.js"
+        "node": "^22.23.5 || ^24.22.3 || >=26.15.1"
       }
     },
     "node_modules/@bitsocial/bitsocial-cli/node_modules/@libp2p/utils": {
@@ -648,301 +604,6 @@
       "integrity": "sha512-eh6eHCrRi1+POZ3dA+Dq1C6jhP1GNtr9CRINMb67OKzqW9I5DUuZM/3jLPlzhgpGeiNUlEGEbkCYChXMCc/8DQ==",
       "license": "Apache-2.0 OR MIT"
     },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@noble/curves": {
-      "version": "2.4.0",
-      "resolved": "https://registry.npmjs.org/@noble/curves/-/curves-2.4.0.tgz",
-      "integrity": "sha512-P4/62zrgfH33CneE3Dn4WhJVA22YUU0eR51wKIan4NVRvwsA0YnPTwWGpNbpuacSujmSFLvyzpyuR30+fbq2Ew==",
-      "license": "MIT",
-      "dependencies": {
-        "@noble/hashes": "2.4.0"
-      },
-      "engines": {
-        "node": ">= 20.19.0"
-      },
-      "funding": {
-        "url": "https://paulmillr.com/funding/"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@noble/hashes": {
-      "version": "2.4.0",
-      "resolved": "https://registry.npmjs.org/@noble/hashes/-/hashes-2.4.0.tgz",
-      "integrity": "sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA==",
-      "license": "MIT",
-      "engines": {
-        "node": ">= 20.19.0"
-      },
-      "funding": {
-        "url": "https://paulmillr.com/funding/"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@pkcprotocol/kubo-rpc-client": {
-      "version": "7.1.0-pkc.4",
-      "resolved": "https://registry.npmjs.org/@pkcprotocol/kubo-rpc-client/-/kubo-rpc-client-7.1.0-pkc.4.tgz",
-      "integrity": "sha512-lydRfjWL0yhFzz+f1+x4Oe7VQO8s/0edLcHyHGJR/Qr0A0Ea3J6FNjf7qlXvBllkmfUwVrH1UDKTJq8RqgkSZg==",
-      "license": "Apache-2.0 OR MIT",
-      "dependencies": {
-        "@ipld/dag-cbor": "^10.0.1",
-        "@ipld/dag-json": "^11.0.0",
-        "@ipld/dag-pb": "^4.0.0",
-        "@libp2p/crypto": "^5.0.0",
-        "@libp2p/interface": "^3.0.2",
-        "@libp2p/logger": "^6.0.5",
-        "@libp2p/peer-id": "^6.0.3",
-        "@multiformats/multiaddr": "^13.0.1",
-        "@multiformats/multiaddr-to-uri": "^12.0.0",
-        "any-signal": "4.2.0",
-        "blob-to-it": "^3.0.0",
-        "browser-readablestream-to-it": "^2.0.5",
-        "dag-jose": "^5.0.0",
-        "electron-fetch": "^1.9.1",
-        "err-code": "^3.0.1",
-        "ipfs-unixfs": "^13.0.0",
-        "iso-url": "^1.2.1",
-        "it-all": "^3.0.4",
-        "it-first": "^3.0.4",
-        "it-glob": "^3.0.1",
-        "it-last": "^3.0.4",
-        "it-map": "^3.0.5",
-        "it-peekable": "^3.0.3",
-        "it-to-stream": "^1.0.0",
-        "merge-options": "^3.0.4",
-        "multiformats": "^14.0.0",
-        "nanoid": "^5.0.7",
-        "parse-duration": "^2.1.2",
-        "uint8arrays": "^6.1.1",
-        "undici": "8.14.1",
-        "wherearewe": "^2.0.1"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@pkcprotocol/kubo-rpc-client/node_modules/@ipld/dag-cbor": {
-      "version": "10.0.2",
-      "resolved": "https://registry.npmjs.org/@ipld/dag-cbor/-/dag-cbor-10.0.2.tgz",
-      "integrity": "sha512-1eCD4YMTlkx5i36oQUmeAojLS/wu+XCd1Gs31BA0afk0TaVkhnyMofIAT/pi0wV3HS3/G7QSN/1NibhiksMyZQ==",
-      "license": "Apache-2.0 OR MIT",
-      "dependencies": {
-        "cborg": "^6.1.1",
-        "multiformats": "^14.0.0"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@pkcprotocol/kubo-rpc-client/node_modules/cborg": {
-      "version": "6.2.1",
-      "resolved": "https://registry.npmjs.org/cborg/-/cborg-6.2.1.tgz",
-      "integrity": "sha512-DwiF3Jd5RW6kJuTQMzQb/sdZD03utp15EcQNOMTvE/ZYCdDPzETsGOY5lj8imKxbsEuYvOzcMSiKLiT4C2/2Lw==",
-      "license": "Apache-2.0",
-      "bin": {
-        "cborg": "lib/bin.js"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@pkcprotocol/kubo-rpc-client/node_modules/uint8arrays": {
-      "version": "6.1.1",
-      "resolved": "https://registry.npmjs.org/uint8arrays/-/uint8arrays-6.1.1.tgz",
-      "integrity": "sha512-iz7JN0XCSZYA111lhFG2Ui9EhFvTNekqSRHw3lvMHq+dzwWy1OQftxFQREEh4rffU0oSoXdQHsk2TiHKVm4fsA==",
-      "license": "Apache-2.0 OR MIT",
-      "dependencies": {
-        "multiformats": "^14.0.0"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@pkcprotocol/kubo-rpc-client/node_modules/undici": {
-      "version": "8.14.1",
-      "resolved": "https://registry.npmjs.org/undici/-/undici-8.14.1.tgz",
-      "integrity": "sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==",
-      "license": "MIT",
-      "engines": {
-        "node": ">=22.19.0"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@pkcprotocol/pkc-js": {
-      "version": "0.0.185",
-      "resolved": "https://registry.npmjs.org/@pkcprotocol/pkc-js/-/pkc-js-0.0.185.tgz",
-      "integrity": "sha512-qZ1Tiyd0brnOcfjHyKPnwr6RVtWpSM+ZFW63fJqU48JCRtCJkYR0IuopX9iwhh+Q+J3UgXDapaycu+sVDo1gXg==",
-      "license": "GPL-3.0-or-later",
-      "dependencies": {
-        "@enhances/with-resolvers": "0.0.5",
-        "@helia/bitswap": "4.0.20",
-        "@helia/delegated-routing-v1-http-api-client": "9.0.2",
-        "@helia/ipns": "10.2.2",
-        "@helia/libp2p": "2.1.5",
-        "@helia/unixfs": "8.0.9",
-        "@ipld/dag-cbor": "9.2.7",
-        "@ipld/dag-pb": "4.2.0",
-        "@libp2p/crypto": "5.2.0",
-        "@libp2p/fetch": "4.1.17",
-        "@libp2p/gossipsub": "17.2.1",
-        "@libp2p/identify": "4.1.18",
-        "@libp2p/interface": "3.4.0",
-        "@libp2p/peer-id": "6.0.18",
-        "@libp2p/utils": "7.4.5",
-        "@libp2p/webtransport": "6.0.44",
-        "@multiformats/multiaddr": "13.0.3",
-        "@multiformats/murmur3": "2.2.5",
-        "@noble/curves": "2.4.0",
-        "@noble/hashes": "2.4.0",
-        "@pkcprotocol/kubo-rpc-client": "7.1.0-pkc.4",
-        "@pkcprotocol/pkc-logger": "0.3.1",
-        "@types/better-sqlite3": "7.6.13",
-        "assert": "2.1.0",
-        "better-sqlite3": "12.9.0",
-        "blockstore-core": "7.0.1",
-        "blockstore-fs": "4.0.1",
-        "blockstore-idb": "4.0.1",
-        "buffer": "6.0.3",
-        "cbor": "10.0.11",
-        "cborg": "4.5.8",
-        "debounce": "1.2.1",
-        "ext-name": "5.0.0",
-        "helia": "7.1.16",
-        "hpagent": "1.2.0",
-        "ipfs-unixfs": "13.1.2",
-        "ipfs-unixfs-importer": "17.0.1",
-        "ipns": "11.0.1",
-        "it-all": "3.0.6",
-        "it-last": "3.0.11",
-        "js-sha256": "0.11.1",
-        "js-sha512": "0.9.0",
-        "libp2p": "3.5.1",
-        "limiter-es6-compat": "2.1.2",
-        "localforage": "1.10.0",
-        "lodash.merge": "4.6.2",
-        "multiformats": "14.0.7",
-        "node-forge": "1.4.4",
-        "open-graph-scraper": "6.11.0",
-        "p-limit": "7.3.0",
-        "p-retry": "8.0.0",
-        "p-timeout": "7.0.1",
-        "probe-image-size": "7.4.0",
-        "quick-lru": "5.1.1",
-        "remeda": "2.39.0",
-        "retry": "0.13.1",
-        "rpc-websockets": "9.3.8",
-        "safe-stable-stringify": "2.4.3",
-        "tiny-typed-emitter": "2.1.0",
-        "tinycache": "1.1.2",
-        "ts-custom-error": "3.3.1",
-        "uint8arrays": "6.1.1",
-        "undici": "8.14.1",
-        "uuid": "14.0.3",
-        "ws": "8.23.1",
-        "zod": "4.6.7"
-      },
-      "engines": {
-        "node": "^22.23.5 || ^24.22.3 || >=26.13.1"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@pkcprotocol/pkc-js/node_modules/@libp2p/utils": {
-      "version": "7.4.5",
-      "resolved": "https://registry.npmjs.org/@libp2p/utils/-/utils-7.4.5.tgz",
-      "integrity": "sha512-R8657U2WD9tBtVrISa4gnMu0rkIZUQA8quT+RqIsxNQy4OzBYhXmnKr1zSC/xqnez0XrORpI3EaUwjVPgtcWBQ==",
-      "license": "Apache-2.0 OR MIT",
-      "dependencies": {
-        "@chainsafe/is-ip": "^2.1.0",
-        "@chainsafe/netmask": "^2.0.0",
-        "@libp2p/interface": "^3.4.0",
-        "@libp2p/logger": "^6.2.16",
-        "@multiformats/multiaddr": "^13.0.3",
-        "@multiformats/multiaddr-matcher": "^3.0.2",
-        "@sindresorhus/fnv1a": "^3.1.0",
-        "any-signal": "^4.1.1",
-        "cborg": "^6.0.0",
-        "delay": "^7.0.0",
-        "is-loopback-addr": "^2.0.2",
-        "it-length-prefixed": "^11.0.1",
-        "it-pipe": "^3.0.1",
-        "it-pushable": "^3.2.3",
-        "it-stream-types": "^2.0.2",
-        "main-event": "^1.0.5",
-        "netmask": "^2.0.2",
-        "p-defer": "^4.0.1",
-        "p-event": "^8.0.1",
-        "progress-events": "^1.1.0",
-        "protons-runtime": "^7.0.0",
-        "race-signal": "^2.0.0",
-        "uint8-varint": "^3.0.0",
-        "uint8arraylist": "^3.0.2",
-        "uint8arrays": "^6.1.1"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@pkcprotocol/pkc-js/node_modules/@libp2p/utils/node_modules/cborg": {
-      "version": "6.2.1",
-      "resolved": "https://registry.npmjs.org/cborg/-/cborg-6.2.1.tgz",
-      "integrity": "sha512-DwiF3Jd5RW6kJuTQMzQb/sdZD03utp15EcQNOMTvE/ZYCdDPzETsGOY5lj8imKxbsEuYvOzcMSiKLiT4C2/2Lw==",
-      "license": "Apache-2.0",
-      "bin": {
-        "cborg": "lib/bin.js"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@pkcprotocol/pkc-js/node_modules/@multiformats/multiaddr": {
-      "version": "13.0.3",
-      "resolved": "https://registry.npmjs.org/@multiformats/multiaddr/-/multiaddr-13.0.3.tgz",
-      "integrity": "sha512-mEqqJ4r3a/uuFMTpRkU316wGNIDQNhuVWpm+ebKTQeYsfv9jXbPONWM6VVnj3KGUrwfsX7GZOyp4TFqEA2SPCw==",
-      "license": "Apache-2.0 OR MIT",
-      "dependencies": {
-        "@chainsafe/is-ip": "^2.0.1",
-        "multiformats": "^14.0.0",
-        "uint8-varint": "^3.0.0",
-        "uint8arrays": "^6.1.1"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@pkcprotocol/pkc-js/node_modules/@sindresorhus/fnv1a": {
-      "version": "3.1.0",
-      "resolved": "https://registry.npmjs.org/@sindresorhus/fnv1a/-/fnv1a-3.1.0.tgz",
-      "integrity": "sha512-KV321z5m/0nuAg83W1dPLy85HpHDk7Sdi4fJbwvacWsEhAh+rZUW4ZfGcXmUIvjZg4ss2bcwNlRhJ7GBEUG08w==",
-      "license": "MIT",
-      "engines": {
-        "node": "^12.20.0 || ^14.13.1 || >=16.0.0"
-      },
-      "funding": {
-        "url": "https://github.com/sponsors/sindresorhus"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@pkcprotocol/pkc-js/node_modules/cborg": {
-      "version": "4.5.8",
-      "resolved": "https://registry.npmjs.org/cborg/-/cborg-4.5.8.tgz",
-      "integrity": "sha512-6/viltD51JklRhq4L7jC3zgy6gryuG5xfZ3kzpE+PravtyeQLeQmCYLREhQH7pWENg5pY4Yu/XCd6a7dKScVlw==",
-      "license": "Apache-2.0",
-      "bin": {
-        "cborg": "lib/bin.js"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@pkcprotocol/pkc-js/node_modules/p-timeout": {
-      "version": "7.0.1",
-      "resolved": "https://registry.npmjs.org/p-timeout/-/p-timeout-7.0.1.tgz",
-      "integrity": "sha512-AxTM2wDGORHGEkPCt8yqxOTMgpfbEHqF51f/5fJCmwFC3C/zNcGT63SymH2ttOAaiIws2zVg4+izQCjrakcwHg==",
-      "license": "MIT",
-      "engines": {
-        "node": ">=20"
-      },
-      "funding": {
-        "url": "https://github.com/sponsors/sindresorhus"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@pkcprotocol/pkc-js/node_modules/uint8-varint": {
-      "version": "3.0.0",
-      "resolved": "https://registry.npmjs.org/uint8-varint/-/uint8-varint-3.0.0.tgz",
-      "integrity": "sha512-S4DdpXBaLwKcFo7f0bWzWfHjbZ/i3QhM842qn+ZvHjxqFCfUcEB9SQNcmI69S+zMlcmIcKxsk9Iyw77S2Kxv6Q==",
-      "license": "Apache-2.0 OR MIT",
-      "dependencies": {
-        "uint8arraylist": "^3.0.1",
-        "uint8arrays": "^6.1.0"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@pkcprotocol/pkc-js/node_modules/uint8arrays": {
-      "version": "6.1.1",
-      "resolved": "https://registry.npmjs.org/uint8arrays/-/uint8arrays-6.1.1.tgz",
-      "integrity": "sha512-iz7JN0XCSZYA111lhFG2Ui9EhFvTNekqSRHw3lvMHq+dzwWy1OQftxFQREEh4rffU0oSoXdQHsk2TiHKVm4fsA==",
-      "license": "Apache-2.0 OR MIT",
-      "dependencies": {
-        "multiformats": "^14.0.0"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/@pkcprotocol/pkc-js/node_modules/undici": {
-      "version": "8.14.1",
-      "resolved": "https://registry.npmjs.org/undici/-/undici-8.14.1.tgz",
-      "integrity": "sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==",
-      "license": "MIT",
-      "engines": {
-        "node": ">=22.19.0"
-      }
-    },
     "node_modules/@bitsocial/bitsocial-cli/node_modules/@sindresorhus/fnv1a": {
       "version": "4.0.0",
       "resolved": "https://registry.npmjs.org/@sindresorhus/fnv1a/-/fnv1a-4.0.0.tgz",
@@ -953,15 +614,6 @@
       },
       "funding": {
         "url": "https://github.com/sponsors/sindresorhus"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/blob-to-it": {
-      "version": "3.0.0",
-      "resolved": "https://registry.npmjs.org/blob-to-it/-/blob-to-it-3.0.0.tgz",
-      "integrity": "sha512-KhVc/vccFEeqZIf7xFLkMnaNGL+7umpvqSqyL2XfOobfHQ3RQB9aLau/F6WhoE5S3TbtYYtrX3+HkISpkY+jXw==",
-      "license": "Apache-2.0 OR MIT",
-      "dependencies": {
-        "browser-readablestream-to-it": "^2.0.0"
       }
     },
     "node_modules/@bitsocial/bitsocial-cli/node_modules/cborg": {
@@ -989,47 +641,6 @@
       },
       "engines": {
         "node": ">=20"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/ipfs-unixfs": {
-      "version": "13.1.2",
-      "resolved": "https://registry.npmjs.org/ipfs-unixfs/-/ipfs-unixfs-13.1.2.tgz",
-      "integrity": "sha512-N8LDphmWAEQbRXu35l4iOXrFbBGmYl0o1PKw9kxsp1dcOHG+CCLdF68gt6jREObFsC48VXm4fbgNXIfoNUIcuA==",
-      "license": "Apache-2.0 OR MIT",
-      "dependencies": {
-        "protons-runtime": "^8.0.1",
-        "uint8arraylist": "^3.0.2",
-        "uint8arrays": "^6.1.1"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/ipfs-unixfs/node_modules/protons-runtime": {
-      "version": "8.0.4",
-      "resolved": "https://registry.npmjs.org/protons-runtime/-/protons-runtime-8.0.4.tgz",
-      "integrity": "sha512-t9q5gzW+7pZtrRwgZW3lrvtBkiJOOMmY15BBImm1Tidz+hH8+pQMUjDk8s8vzCLCQDjZHQ1wVjlacOERC53Dug==",
-      "license": "Apache-2.0 OR MIT",
-      "dependencies": {
-        "uint8-varint": "^3.0.0",
-        "uint8arraylist": "^3.0.0",
-        "uint8arrays": "^6.0.0"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/ipfs-unixfs/node_modules/uint8-varint": {
-      "version": "3.0.0",
-      "resolved": "https://registry.npmjs.org/uint8-varint/-/uint8-varint-3.0.0.tgz",
-      "integrity": "sha512-S4DdpXBaLwKcFo7f0bWzWfHjbZ/i3QhM842qn+ZvHjxqFCfUcEB9SQNcmI69S+zMlcmIcKxsk9Iyw77S2Kxv6Q==",
-      "license": "Apache-2.0 OR MIT",
-      "dependencies": {
-        "uint8arraylist": "^3.0.1",
-        "uint8arrays": "^6.1.0"
-      }
-    },
-    "node_modules/@bitsocial/bitsocial-cli/node_modules/ipfs-unixfs/node_modules/uint8arrays": {
-      "version": "6.1.1",
-      "resolved": "https://registry.npmjs.org/uint8arrays/-/uint8arrays-6.1.1.tgz",
-      "integrity": "sha512-iz7JN0XCSZYA111lhFG2Ui9EhFvTNekqSRHw3lvMHq+dzwWy1OQftxFQREEh4rffU0oSoXdQHsk2TiHKVm4fsA==",
-      "license": "Apache-2.0 OR MIT",
-      "dependencies": {
-        "multiformats": "^14.0.0"
       }
     },
     "node_modules/@bitsocial/bitsocial-cli/node_modules/p-event": {
@@ -5204,9 +4815,9 @@
       }
     },
     "node_modules/@pkcprotocol/kubo": {
-      "version": "0.43.2-pkc.2",
-      "resolved": "https://registry.npmjs.org/@pkcprotocol/kubo/-/kubo-0.43.2-pkc.2.tgz",
-      "integrity": "sha512-5fKJwjH0fUMMoMcBl5Wtx0keGIqlAWQmh/BYeyc8R0J6d9SAMt036KxoR/UJt3Rx2iVLF2g9UTq3G/GSAW8GJA==",
+      "version": "0.43.2-pkc.12",
+      "resolved": "https://registry.npmjs.org/@pkcprotocol/kubo/-/kubo-0.43.2-pkc.12.tgz",
+      "integrity": "sha512-B4XyvGQouLSRAEC5QUEp+DlLEy+aTfu88XK2sEr3jWi0UXWXCCFm8Ct+CfEMkYD5UkyMrbzY9Jqm5jogvp1IFA==",
       "hasInstallScript": true,
       "license": "MIT",
       "dependencies": {
@@ -11332,14 +10943,14 @@
       }
     },
     "node_modules/is-data-view": {
-      "version": "1.0.2",
-      "resolved": "https://registry.npmjs.org/is-data-view/-/is-data-view-1.0.2.tgz",
-      "integrity": "sha512-RKtWF8pGmS87i2D6gqQu/l7EYRlVdfzemCJN/P3UOs//x1QE7mfhvzHIApBTRf7axvT6DMGwSwBXYCT0nfB9xw==",
+      "version": "1.0.3",
+      "resolved": "https://registry.npmjs.org/is-data-view/-/is-data-view-1.0.3.tgz",
+      "integrity": "sha512-S6GyzbMh57fT6hRt6C6E9mRQFkt5GFoXjHNb1ZjP07qkaj4QqFuvPtsMDLOy94KcbqlH44x7ikUEOXuRn+c3lQ==",
       "license": "MIT",
       "dependencies": {
-        "call-bound": "^1.0.2",
-        "get-intrinsic": "^1.2.6",
-        "is-typed-array": "^1.1.13"
+        "call-bound": "^1.0.4",
+        "get-intrinsic": "^1.3.0",
+        "is-typed-array": "^1.1.15"
       },
       "engines": {
         "node": ">= 0.4"
