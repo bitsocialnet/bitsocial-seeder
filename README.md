@@ -407,7 +407,7 @@ SEEDER_UPDATE_CHECK_INTERVAL_MS=86400000
 SEEDER_UPDATE_CHECK_TIMEOUT_MS=5000
 # Default; 'none' disables votes seeding (communities-only seeder)
 VOTES_MANIFEST_SOURCES=https://raw.githubusercontent.com/bitsocialnet/lists/master/5chan-directory-criteria.jsonc
-VOTES_HTTP_ROUTER_URLS=https://peers.pleb.bot,https://routing.lol,https://peers.forumindex.com,https://peers.plebpubsub.xyz,https://routerofbitsocial.xyz,https://bsotracker.online
+VOTES_HTTP_ROUTER_URLS=https://peers.pleb.bot,https://routing.lol,https://routerofbitsocial.xyz,https://bsotracker.online
 VOTES_LIBP2P_HOST=0.0.0.0
 VOTES_LIBP2P_TCP_PORT=6742
 VOTES_LIBP2P_WS_PORT=6743

@@ -42,7 +42,7 @@ export const defaultVotesManifestSources = [
 // httpRoutersOptions — keep in sync); the votes library's built-in announcer
 // (PubsubVoterOptions.httpRouterUrls) announces the embedded libp2p peer to the same set
 // so voters' findProviders() can find it.
-const defaultVotesHttpRouterUrls = 'https://peers.pleb.bot,https://routing.lol,https://peers.forumindex.com,https://peers.plebpubsub.xyz,https://routerofbitsocial.xyz,https://bsotracker.online'
+const defaultVotesHttpRouterUrls = 'https://peers.pleb.bot,https://routing.lol,https://routerofbitsocial.xyz,https://bsotracker.online'
 // An unset or empty env var falls through to the defaults below, so "I want zero sources"
 // needs a spelling of its own: `none` (case-insensitive). COMMUNITY_LIST_SOURCES=none is a
 // votes-only seeder, VOTES_MANIFEST_SOURCES=none a communities-only one.
