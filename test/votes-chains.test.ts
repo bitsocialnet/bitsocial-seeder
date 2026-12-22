@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import http from 'node:http'
+import {captureLog} from './helpers/capture-log.ts'
 
 // Local JSON-RPC stub: answers eth_blockNumber with the given hex result, records how
 // many requests it served (the parallelism proof), optionally delayed or failing.
@@ -98,24 +99,26 @@ test('a pre-0.5.0 VOTES_CHAIN_RPC_URLS keyed by TICKER still overrides that chai
 })
 
 test('checkChainClients logs ok/failure loudly, and only on status CHANGE', async () => {
-  const lines: string[] = []
-  const log = (line: string) => lines.push(line)
+  const {log, entries} = captureLog()
   // One chain per contest, named once: `bucketChainId`.
   const criteria = (bucketChainId: number): any => ({bucketChainId})
 
   await checkChainClients([criteria(900001)], log)
-  assert.equal(lines.length, 1)
-  assert.match(lines[0], /chainId 900001: RPC ok, block 16/)
+  assert.equal(entries.length, 1)
+  assert.equal(entries[0].level, 'log')
+  assert.match(entries[0].msg, /chainId 900001: RPC ok, block 16/)
 
   await checkChainClients([criteria(900001)], log)
-  assert.equal(lines.length, 1) // unchanged status: no repeat spam
+  assert.equal(entries.length, 1) // unchanged status: no repeat spam
 
   await checkChainClients([criteria(900003), criteria(424242424)], log)
-  assert.equal(lines.length, 3)
+  assert.equal(entries.length, 3)
   // The failure message must carry the operator fix — a dead RPC silently rejects
-  // every incoming vote, which is exactly the failure that shipped once.
-  assert.match(lines[1], /RPC failed .* rejects EVERY incoming vote .* VOTES_CHAIN_RPC_URLS/s)
-  assert.match(lines[2], /unconfigured .* recuses/s)
+  // every incoming vote, which is exactly the failure that shipped once. Both are error
+  // lines, so DEBUG=bitsocial-seeder:error is enough to see them.
+  assert.deepEqual(entries.slice(1).map(entry => entry.level), ['error', 'error'])
+  assert.match(entries[1].msg, /RPC failed .* rejects EVERY incoming vote .* VOTES_CHAIN_RPC_URLS/s)
+  assert.match(entries[2].msg, /unconfigured .* recuses/s)
 })
 
 test.after(async () => {

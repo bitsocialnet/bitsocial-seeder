@@ -1,5 +1,99 @@
 # Changelog
 
+## [0.10.25](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.24...v0.10.25) (2026-12-19)
+
+Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.25`
+
+### Changes
+
+- fix(deps): upgrade pkc-js to 0.0.194 (#53) ([2b27955](https://github.com/bitsocialnet/bitsocial-seeder/commit/2b27955a8e7524ee74fd0f6451e8ad5a0aecae93))
+
+## [0.10.24](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.23...v0.10.24) (2026-12-19)
+
+Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.24`
+
+### Changes
+
+- fix(config): remove third-party HTTP routers from the votes defaults (#52) ([e308d08](https://github.com/bitsocialnet/bitsocial-seeder/commit/e308d08c42b24370f225327c167fda12369dc0ac))
+
+## [0.10.23](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.22...v0.10.23) (2026-12-13)
+
+Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.23`
+
+### Changes
+
+- fix(deps): upgrade pkc-js 0.0.185, bitsocial-cli 0.25.0, bso-resolver 0.3.2, pubsub-voting 0.8.0 (#50) ([99eb446](https://github.com/bitsocialnet/bitsocial-seeder/commit/99eb446900a5d212ab83e3f2d8c0a507a7b7df25))
+
+## [0.10.22](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.21...v0.10.22) (2026-12-09)
+
+Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.22`
+
+### Changes
+
+- fix(deps): upgrade @pkcprotocol/pkc-js 0.0.172 -> 0.0.176 and pin ws 8.23.1 (#48) ([fb9ee0c](https://github.com/bitsocialnet/bitsocial-seeder/commit/fb9ee0c6cc3baa8139b5c05ff8c8eb074a0277bd))
+
+## [0.10.21](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.20...v0.10.21) (2026-12-07)
+
+Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.21`
+
+### Changes
+
+- fix(deps): upgrade @pkcprotocol/pkc-js 0.0.170 -> 0.0.172 (#46) [skip github-alerts] ([1f8cfc9](https://github.com/bitsocialnet/bitsocial-seeder/commit/1f8cfc9bbe9c5a7f8efad25de911d3a32eead163))
+
+## [0.10.20](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.19...v0.10.20) (2026-12-01)
+
+Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.20`
+
+### Changes
+
+- fix(deps): upgrade @bitsocial/pubsub-voting 0.7.16 -> 0.7.17 so name lookups fail over across RPC providers ([b88a24d](https://github.com/bitsocialnet/bitsocial-seeder/commit/b88a24df08eddac254c9639b685914306aa1f062))
+- fix(votes): log why each name resolver failed and keep RPC API keys out of resolver keys ([92059d6](https://github.com/bitsocialnet/bitsocial-seeder/commit/92059d6f4a475d04855a9218580de4e05ea73a68))
+- fix(votes): read a failed resolver's reason from the error's cause chain ([490d42b](https://github.com/bitsocialnet/bitsocial-seeder/commit/490d42b34d61dd1b90197c32dfe3d24fb19362d1))
+- fix(deps): upgrade bitsocial-cli 0.20.1 -> 0.21.0, bso-resolver 0.1.0 -> 0.2.0, @pkcprotocol/pkc-js 0.0.167 -> 0.0.169 ([53f09cb](https://github.com/bitsocialnet/bitsocial-seeder/commit/53f09cb63e0aadf2513152949c0a18720e94d390))
+- fix(deps): upgrade @pkcprotocol/pkc-js 0.0.169 -> 0.0.170 ([93f125d](https://github.com/bitsocialnet/bitsocial-seeder/commit/93f125d91d69be5906dae6129137137a101fe4a0))
+- fix(votes): keep a resolver failure on one line when the provider's reason spans several ([73c5ae0](https://github.com/bitsocialnet/bitsocial-seeder/commit/73c5ae037501bd8a0ed72b1fb518d31c8a89000d))
+
+## [0.10.19](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.18...v0.10.19) (2026-12-01)
+
+Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.19`
+
+### Changes
+
+- fix(deps): upgrade @bitsocial/pubsub-voting 0.7.15 -> 0.7.16 and drop the name-resolver log wrapper ([0a358bd](https://github.com/bitsocialnet/bitsocial-seeder/commit/0a358bdfc247b5e705bce3a15bf01fddf0a7d98a))
+- feat(logging): log through pkc-logger with namespaces and tags ([bde94a3](https://github.com/bitsocialnet/bitsocial-seeder/commit/bde94a36744fb7894d6654b7490ff6b6ce02d8b9))
+- fix(logging): keep trace lines off by default and make the log tests independent of DEBUG ([524e9a9](https://github.com/bitsocialnet/bitsocial-seeder/commit/524e9a9e5469c7e6fe3557c396b0afa6ac702f67))
+
+## [0.10.18](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.17...v0.10.18) (2026-11-30)
+
+Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.18`
+
+### Changes
+
+- fix(deps): upgrade @pkcprotocol/pkc-js 0.0.163 -> 0.0.167, bitsocial-cli 0.19.148 -> 0.20.1, pubsub-voting 0.7.12 -> 0.7.15 ([a2b4d5f](https://github.com/bitsocialnet/bitsocial-seeder/commit/a2b4d5fd5f92d352c8209050c024b4f5d020c1a0))
+- feat(votes): raise and expose the gossipsub per-peer topic limits ([30d5a08](https://github.com/bitsocialnet/bitsocial-seeder/commit/30d5a08983feab21a1f667e382c77dadbe1b628b))
+- feat(reachability): set up browser reachability for the bundled daemon and log who can connect ([6ad3a21](https://github.com/bitsocialnet/bitsocial-seeder/commit/6ad3a21c02236749a9d0930644229be6dadeec77))
+- docs(readme): document browser reachability, IPv6, firewall ports and the daemon log ([98da933](https://github.com/bitsocialnet/bitsocial-seeder/commit/98da9336ef05d02bd66a030fae8fe6c42e0d5ca3))
+- fix(reachability): forward SEEDER_REACHABILITY_SETUP_TIMEOUT_MS in docker-compose.yml ([ed2a2b9](https://github.com/bitsocialnet/bitsocial-seeder/commit/ed2a2b93289314365e6b1bb828fd85461e10b880))
+- fix(votes): default the gossipsub per-peer topic budget to 8 MiB and 8,000 subscriptions ([caf8a4c](https://github.com/bitsocialnet/bitsocial-seeder/commit/caf8a4c5475f87b9c06b91706866e4b2a493296f))
+- fix(reachability): return from a timed-out CLI call even when a descendant holds its pipes ([df61ad2](https://github.com/bitsocialnet/bitsocial-seeder/commit/df61ad253c84e3bbcaf46c0a5da31bc382d0b26a))
+
+## [0.10.17](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.16...v0.10.17) (2026-11-26)
+
+Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.17`
+
+### Changes
+
+- fix(deps): upgrade @pkcprotocol/pkc-js 0.0.138 -> 0.0.163, bitsocial-cli 0.19.129 -> 0.19.148 (#39) ([e660ae6](https://github.com/bitsocialnet/bitsocial-seeder/commit/e660ae6d73457d7479e254ee87130379a3291a08))
+
+## [0.10.16](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.15...v0.10.16) (2026-11-20)
+
+Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.16`
+
+### Changes
+
+- chore(ci): skip Claude reviews on draft PRs [skip ci] [skip github-alerts] ([54e1241](https://github.com/bitsocialnet/bitsocial-seeder/commit/54e12415a73e72400e63a7707a6d23eab5153d6d))
+- docs(readme): stop calling the seeder an experimental repository ([7cd963b](https://github.com/bitsocialnet/bitsocial-seeder/commit/7cd963b6e9ac4c10df17c1b4e909b9f74180787c))
+
 ## [0.10.15](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.14...v0.10.15) (2026-11-10)
 
 Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.15`

@@ -1,3 +1,4 @@
+import {log} from './log.ts'
 import fs from 'fs'
 import config from '../config.ts'
 import {db} from './db.ts'
@@ -93,7 +94,7 @@ const migrateFromJson = () => {
   if (!Array.isArray(communities) || communities.length === 0) {
     return
   }
-  console.log(`migrating ${communities.length} communities from ${statePath} to ${config.db?.path || 'seeder.db'}`)
+  log.db(`migrating ${communities.length} communities from ${statePath} to ${config.db?.path || 'seeder.db'}`)
   setCommunitiesSeeding(communities)
 }
 

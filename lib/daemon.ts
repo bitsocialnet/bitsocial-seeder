@@ -4,6 +4,7 @@ import {createRequire} from 'node:module'
 import net from 'node:net'
 import config from '../config.ts'
 import {warnIfExistingDaemonMayBeStale} from './external-daemon-version.ts'
+import {childProcessEnv, log} from './log.ts'
 
 const require = createRequire(import.meta.url)
 const bitsocialBinPath = () => require.resolve('@bitsocial/bitsocial-cli/bin/run')
@@ -221,13 +222,14 @@ const startBundledDaemon = () => {
     dataPath: config.daemon.dataPath,
     logPath: config.daemon.logPath
   })
-  const env = {
-    ...process.env,
+  // DEBUG reaches the daemon as the operator set it (see childProcessEnv), so the seeder's
+  // own default never changes what the daemon prints.
+  const env = childProcessEnv({
     KUBO_RPC_URL: config.kuboRpcUrl,
     IPFS_GATEWAY_URL: config.ipfsGatewayUrl
-  }
+  })
 
-  console.log('starting bundled bitsocial daemon')
+  log.daemon('starting bundled bitsocial daemon')
   bundledDaemon = spawn(process.execPath, args, {
     env,
     stdio: ['ignore', 'pipe', 'pipe']
@@ -236,7 +238,7 @@ const startBundledDaemon = () => {
   bundledDaemon.stderr!.on('data', chunk => prefixOutput('[bitsocial daemon] ', chunk))
   bundledDaemon.once('error', error => {
     if (!stoppingProgrammatically && daemonWasReady) {
-      console.error(`bundled bitsocial daemon process error: ${error.message}`)
+      log.daemon.error(`bundled bitsocial daemon process error: ${error.message}`)
       process.exit(1)
     }
   })
@@ -245,7 +247,7 @@ const startBundledDaemon = () => {
       return
     }
     if (daemonWasReady) {
-      console.error(`bundled bitsocial daemon exited unexpectedly (code: ${code}, signal: ${signal})`)
+      log.daemon.error(`bundled bitsocial daemon exited unexpectedly (code: ${code}, signal: ${signal})`)
       process.exit(code || 1)
     }
     // Died before it was ever ready, which no longer exits the process: a combined seeder
@@ -312,7 +314,7 @@ export const ensureDaemon = async () => {
     if (isBundledDaemonRunning()) {
       daemonWasReady = true
     }
-    console.log('using existing bitsocial daemon RPCs')
+    log.daemon('using existing bitsocial daemon RPCs')
     await warnIfExistingDaemonMayBeStale({pkcRpcUrl: config.pkcRpcUrl})
     return {started: false, status}
   }
@@ -332,12 +334,12 @@ export const ensureDaemon = async () => {
   // newest one reachable for shutdown. Checked before the pkcPortOpen branch below because a
   // daemon we spawned ourselves is one we can watch the process of, not just poll the port of.
   if (isBundledDaemonRunning()) {
-    console.log('bundled bitsocial daemon is already running; waiting for its RPCs')
+    log.daemon('bundled bitsocial daemon is already running; waiting for its RPCs')
     return {started: false, status: await waitForDaemon(bundledDaemon, config.daemon.readyTimeoutMs)}
   }
 
   if (status.pkcPortOpen) {
-    console.log('PKC RPC port is open but daemon endpoints are not ready; waiting for the existing daemon')
+    log.daemon('PKC RPC port is open but daemon endpoints are not ready; waiting for the existing daemon')
     const readyStatus = await waitForDaemon(undefined, config.daemon.readyTimeoutMs)
     await warnIfExistingDaemonMayBeStale({pkcRpcUrl: config.pkcRpcUrl})
     return {started: false, status: readyStatus}

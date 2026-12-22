@@ -1,4 +1,5 @@
 import {createRequire} from 'node:module'
+import {log as defaultLog} from './log.ts'
 
 const require = createRequire(import.meta.url)
 const packageJson = require('../package.json')
@@ -92,7 +93,7 @@ export const getRuntimeDependencyUpdateMessage = ({
 export const checkRuntimeDependencyUpdates = async ({
   dependencies = RUNTIME_DEPENDENCIES,
   timeoutMs = 5000,
-  logger = console,
+  log = defaultLog.start,
   fetchImpl = fetch
 } = {}) => {
   const results: any[] = []
@@ -108,7 +109,7 @@ export const checkRuntimeDependencyUpdates = async ({
       packageName: dependency.packageName
     })
     if (message) {
-      logger.log(message)
+      log(message)
     }
     results.push({
       ...dependency,
@@ -123,13 +124,13 @@ export const checkForUpdate = async ({
   currentVersion = CURRENT_VERSION,
   packageName = PACKAGE_NAME,
   timeoutMs = 5000,
-  logger = console,
+  log = defaultLog.start,
   fetchImpl = fetch
 } = {}) => {
   const latestVersion = await fetchLatestVersion({packageName, timeoutMs, fetchImpl})
   const message = getUpdateMessage({currentVersion, latestVersion, packageName})
   if (message) {
-    logger.log(message)
+    log(message)
   }
   return {latestVersion, message}
 }

@@ -1,6 +1,8 @@
+import {communityLog, errorMessage, log} from './log.ts'
 import {getCommunityKey, getCommunityLookup} from './utils.ts'
 
-const logErrorMessage = (prefix: string) => (error: any) => console.log(`${prefix} error: ${error?.message}`)
+const topicLog = (community: any) => communityLog(community.publicKey, community.name, community.address)
+const logErrorMessage = (community: any) => (error: any) => topicLog(community).error(`pubsub unsubscribe error: ${errorMessage(error)}`)
 
 // The scheduler awaits each tick: finish stops and creations before it can retry.
 export const reconcileCommunitySubscriptions = async ({seeding, updating, createCommunity, onUpdate, onError}: {
@@ -25,7 +27,7 @@ export const reconcileCommunitySubscriptions = async ({seeding, updating, create
     // like one whose update() failed; it needs no stop() of ours.
     if (registered?.state === 'stopped') {
       delete updating[key]
-      console.log(`${registered.address || key} community stopped, subscribing again`)
+      communityLog(registered.publicKey, registered.name, registered.address, key)('community stopped, subscribing again')
     }
     else if (registered) return
     let community: any
@@ -68,9 +70,9 @@ export const reconcilePubsubTopics = async ({communities, joined, pubsub, lsTime
   for (const pubsubTopic in joined) {
     if (!pubsubTopics.includes(pubsubTopic)) {
       const {community, unsubscribe} = joined[pubsubTopic]
-      unsubscribe().catch(logErrorMessage(community.address))
+      unsubscribe().catch(logErrorMessage(community))
       delete joined[pubsubTopic]
-      console.log(`${community.address} unsubscribed pubsub`)
+      topicLog(community)('unsubscribed pubsub')
     }
   }
 
@@ -86,16 +88,16 @@ export const reconcilePubsubTopics = async ({communities, joined, pubsub, lsTime
       kuboTopics = new Set(await pubsub.ls({signal: AbortSignal.timeout(lsTimeoutMs)}))
     }
     catch (error) {
-      logErrorMessage('pubsub ls')(error)
+      log.communities.error(`pubsub ls error: ${errorMessage(error)}`)
     }
     for (const pubsubTopic in joined) {
       if (!kuboTopics || kuboTopics.has(pubsubTopic)) {
         continue
       }
       const {community, unsubscribe} = joined[pubsubTopic]
-      unsubscribe().catch(logErrorMessage(community.address))
+      unsubscribe().catch(logErrorMessage(community))
       delete joined[pubsubTopic]
-      console.log(`${community.address} pubsub topic no longer joined on kubo, joining again`)
+      topicLog(community)('pubsub topic no longer joined on kubo, joining again')
     }
   }
 
@@ -106,15 +108,15 @@ export const reconcilePubsubTopics = async ({communities, joined, pubsub, lsTime
       continue
     }
     const onMessage = () => {
-      console.log(`${community.address} new pubsub message`)
+      topicLog(community)('new pubsub message')
     }
     const onError = (error: any) => {
-      console.log(`${community.address} pubsub subscribe onError`, error)
+      topicLog(community).error('pubsub subscribe onError', error)
     }
     pubsub.subscribe(pubsubTopic, onMessage, {onError}).then(() => {
-      console.log(`${community.address} subscribed pubsub`)
+      topicLog(community)('subscribed pubsub')
       const unsubscribe = () => pubsub.unsubscribe(pubsubTopic, onMessage)
       joined[pubsubTopic] = {community, unsubscribe}
-    }).catch(logErrorMessage(community.address))
+    }).catch(error => topicLog(community).error(`pubsub subscribe error: ${errorMessage(error)}`))
   }
 }

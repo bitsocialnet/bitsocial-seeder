@@ -13,10 +13,13 @@ import {
   makeProcessPinOp,
   makeProcessPubsubRoutingProvide
 } from './seed-communities-core.ts'
+import {communityLog, errorMessage, log} from './log.ts'
 
 export {pinOpQueue, pubsubRoutingQueue}
 
-const logErrorMessage = (prefix: string) => (error: any) => console.log(`${prefix} error: ${error?.message}`)
+const communityLogger = (community: any) => communityLog(community.publicKey, community.name, community.address)
+const logCommunityError = (community: any, what: string) => (error: any) =>
+  communityLogger(community).error(`${what} error: ${errorMessage(error)}`)
 
 // Runtime-only handle map: communityKey → pkc-js community object. These are
 // live network handles that don't make sense to persist; they're re-created
@@ -27,13 +30,13 @@ const pubsubTopicsJoined: {[pubsubTopic: string]: {community: any, unsubscribe: 
 
 export const subscribeCommunitiesUpdates = async () => {
   const seeding = seederState.communitiesSeeding || []
-  console.log(`seeding ${seeding.length} communities`)
+  log.communities(`seeding ${seeding.length} communities`)
   await reconcileCommunitySubscriptions({
     seeding,
     updating: communitiesUpdating,
     createCommunity: lookup => pkc.createCommunity(lookup),
     onUpdate: handleCommunityUpdate,
-    onError: console.log
+    onError: (error: any) => log.communities.error(error)
   })
 }
 
@@ -49,7 +52,7 @@ export const providePubsubTopicRoutingCids = async () => {
     }
     catch (error) {
       tx.rollback()
-      logErrorMessage(community.address)(error)
+      logCommunityError(community, 'queueing pubsub routing provides')(error)
     }
   }
 }

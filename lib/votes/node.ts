@@ -1,3 +1,5 @@
+import {log as defaultLog} from '../log.ts'
+import type {Logger} from '../log.ts'
 import fs from 'fs'
 import path from 'path'
 import {randomBytes} from 'crypto'
@@ -141,7 +143,32 @@ const BOOTSTRAP_PEERS = [
   '/dnsaddr/bootstrap.libp2p.io/p2p/QmcZf59bWwK5XFi76CZX8cbJ4BhTzzA3gU1ZjYZcYW3dwt'
 ]
 
-export const createVotesNode = async ({votesConfig, log = console.log}: {votesConfig: any, log?: (message: string) => void}) => {
+// gossipsub 17.2.1's defaultDecodeRpcLimits (message/decodeRpc.js), which the package does
+// not export. `decodeRpcLimits` replaces the defaults as a whole, so raising one field means
+// passing them all; test/votes-node.test.ts fails if this copy drifts from the installed one.
+export const GOSSIPSUB_DEFAULT_DECODE_RPC_LIMITS = {
+  maxSubscriptions: 5000,
+  maxMessages: 5000,
+  maxIhaveMessageIDs: 5000,
+  maxIwantMessageIDs: 5000,
+  maxControlMessages: 5000,
+  maxIdontwantMessageIDs: 512,
+  maxPeerInfos: 16
+}
+
+// How many of ONE peer's topic subscriptions this node remembers. Two limits apply and both
+// fail silently: a subscription past maxTopicBytesPerPeer is ignored, and a message carrying
+// more than maxSubscriptions is dropped whole (a peer announces every topic in one message on
+// connect). An unset value keeps gossipsub's own default.
+export const gossipsubSubscriptionLimits = ({pubsubMaxTopicBytesPerPeer, pubsubMaxSubscriptionsPerRpc}: {pubsubMaxTopicBytesPerPeer?: number, pubsubMaxSubscriptionsPerRpc?: number}) => ({
+  ...(pubsubMaxTopicBytesPerPeer === undefined ? {} : {maxTopicBytesPerPeer: pubsubMaxTopicBytesPerPeer}),
+  decodeRpcLimits: {
+    ...GOSSIPSUB_DEFAULT_DECODE_RPC_LIMITS,
+    ...(pubsubMaxSubscriptionsPerRpc === undefined ? {} : {maxSubscriptions: pubsubMaxSubscriptionsPerRpc})
+  }
+})
+
+export const createVotesNode = async ({votesConfig, log = defaultLog.votes}: {votesConfig: any, log?: Logger}) => {
   const {listenHost, tcpPort, wsPort, httpRouterUrls, fetchMaxStreams, peerKeyPath, blockstorePath, datastorePath} = votesConfig
   const listen = [`/ip4/${listenHost}/tcp/${tcpPort}`]
   if (wsPort) {
@@ -173,7 +200,9 @@ export const createVotesNode = async ({votesConfig, log = console.log}: {votesCo
       // Several voters routinely share one IP (NAT, classroom, dev machine); the default
       // colocation penalty graylists them, which starves the very peers this seeder
       // exists to serve.
-      scoreParams: {IPColocationFactorWeight: 0}
+      scoreParams: {IPColocationFactorWeight: 0},
+      // Remember far more of each peer's topics than gossipsub's defaults allow.
+      ...gossipsubSubscriptionLimits(votesConfig)
     }),
     // AutoTLS talks to the registration.libp2p.direct ACME broker over libp2p-HTTP,
     // so it requires sibling `http` and `keychain` services, and AutoNAT to confirm
@@ -209,7 +238,7 @@ export const createVotesNode = async ({votesConfig, log = console.log}: {votesCo
     peerDiscovery: [bootstrap({list: BOOTSTRAP_PEERS})],
     services
   } as any))
-  log('votes node: waiting for AutoNAT to confirm the public address, then AutoTLS provisions the certificate (a few minutes on first run)')
+  log('node: waiting for AutoNAT to confirm the public address, then AutoTLS provisions the certificate (a few minutes on first run)')
   try {
     await helia.start()
   }
@@ -220,7 +249,7 @@ export const createVotesNode = async ({votesConfig, log = console.log}: {votesCo
     throw error
   }
   helia.libp2p.addEventListener('certificate:provision', () => {
-    log('votes node: AutoTLS certificate provisioned')
+    log('node: AutoTLS certificate provisioned')
   })
   helia.votesBlockstore = votesBlockstore
   return helia

@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
+import {captureLog} from './helpers/capture-log.ts'
 import {defaultCommunityListSources, defaultVotesManifestSources, parseSourceList} from '../config.ts'
 import {getCommunityContentPins, getCommunityPubsubTopicRoutingPins} from '../lib/community-cids.ts'
 import {buildDaemonArgs, isLocalDaemonUrl} from '../lib/daemon.ts'
@@ -216,7 +217,7 @@ test('formats runtime dependency update messages without mutating external daemo
 })
 
 test('checks runtime dependency updates through the npm registry helper', async () => {
-  const logs: any[] = []
+  const captured = captureLog()
   const fetchImpl: any = async () => ({
     ok: true,
     json: async () => ({version: '0.19.82'})
@@ -228,12 +229,13 @@ test('checks runtime dependency updates through the npm registry helper', async 
       currentVersion: '0.19.79'
     }],
     fetchImpl,
-    logger: {log: (message: any) => logs.push(message)} as any
+    log: captured.log
   })
 
-  assert.equal(logs.length, 1)
+  assert.equal(captured.entries.length, 1)
+  assert.equal(captured.entries[0].level, 'log')
   assert.equal(results[0].latestVersion, '0.19.82')
-  assert.equal(results[0].message, logs[0])
+  assert.equal(results[0].message, captured.messages()[0])
 })
 
 test('finds bitsocial CLI package versions from daemon command line args', async () => {
@@ -307,28 +309,27 @@ test('fetchLatestVersion reads the npm registry latest dist-tag and rejects bad 
 })
 
 test('checkForUpdate logs an update notice only when the registry has a newer version', async () => {
-  const logs: any[] = []
-  const logger = {log: (message: any) => logs.push(message)} as any
+  const captured = captureLog()
   const fetchVersion = (version: string): any => async () => ({ok: true, json: async () => ({version})})
 
   const outdated = await checkForUpdate({
     currentVersion: '0.1.0',
     packageName: '@bitsocial/bitsocial-seeder',
     fetchImpl: fetchVersion('0.2.0'),
-    logger
+    log: captured.log
   })
   assert.equal(outdated.latestVersion, '0.2.0')
-  assert.equal(outdated.message, logs[0])
-  assert.match(logs[0], /Update available: v0\.2\.0 \(current: v0\.1\.0\)/)
+  assert.equal(outdated.message, captured.messages()[0])
+  assert.match(captured.messages()[0], /Update available: v0\.2\.0 \(current: v0\.1\.0\)/)
 
   const current = await checkForUpdate({
     currentVersion: '0.2.0',
     packageName: '@bitsocial/bitsocial-seeder',
     fetchImpl: fetchVersion('0.2.0'),
-    logger
+    log: captured.log
   })
   assert.equal(current.message, undefined)
-  assert.equal(logs.length, 1)
+  assert.equal(captured.entries.length, 1)
 })
 
 test('formats seconds timestamps as relative time and null as never', () => {
@@ -347,15 +348,16 @@ test('reads this process command line args from /proc or ps', async () => {
 })
 
 test('warnIfExistingDaemonMayBeStale warns and never throws when no daemon matches', async () => {
-  const warnings: any[] = []
+  const captured = captureLog()
   // Port 1 matches no real daemon state, so both the no-match branch and the
   // load-failure branch produce a could-not-verify warning through the logger.
   await warnIfExistingDaemonMayBeStale({
     pkcRpcUrl: 'ws://127.0.0.1:1',
-    logger: {warn: (message: any) => warnings.push(message)} as any
+    log: captured.log
   })
-  assert.equal(warnings.length, 1)
-  assert.match(warnings[0], /could not verify/)
+  assert.equal(captured.entries.length, 1)
+  assert.equal(captured.entries[0].level, 'error')
+  assert.match(captured.errors()[0], /could not verify/)
 })
 
 test('does not warn when the existing daemon is at least the bundled CLI version', async () => {

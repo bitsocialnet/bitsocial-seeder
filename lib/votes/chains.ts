@@ -1,3 +1,5 @@
+import {log as defaultLog} from '../log.ts'
+import type {Logger} from '../log.ts'
 import {createPublicClient, createTransport, http} from 'viem'
 import type {Chain, Transport} from 'viem'
 import * as viemChains from 'viem/chains'
@@ -122,7 +124,7 @@ export const chainClientFactory: ChainClientFactory = ({chainId}) => {
 // log line). Probe every chain the joined contests require and log status CHANGES loudly.
 const chainHealth = new Map<number, string>() // chainId → 'ok' | 'failed' | 'unconfigured'
 
-export const checkChainClients = async (criteriaList: Criteria[], log = console.log) => {
+export const checkChainClients = async (criteriaList: Criteria[], log: Logger = defaultLog.votes) => {
   // One chain per contest since 0.5.0: `bucketChainId` is the clock every rule reads.
   const chainIds = new Set(criteriaList.map(criteria => criteria.bucketChainId))
   for (const chainId of chainIds) {
@@ -147,10 +149,10 @@ export const checkChainClients = async (criteriaList: Criteria[], log = console.
     }
     chainHealth.set(chainId, status)
     if (status === 'ok') {
-      log(`votes chain ${chainLabel(chainId)}: RPC ok, ${detail}`)
+      log(`chain ${chainLabel(chainId)}: RPC ok, ${detail}`)
     }
     else {
-      log(`votes chain ${chainLabel(chainId)}: RPC ${status} — ${detail}. Without a working RPC, verification rejects EVERY incoming vote on contests requiring this chain (the tally silently stays empty). Set VOTES_CHAIN_RPC_URLS='{"${chainId}":["https://…"]}'.`)
+      log.error(`chain ${chainLabel(chainId)}: RPC ${status} — ${detail}. Without a working RPC, verification rejects EVERY incoming vote on contests requiring this chain (the tally silently stays empty). Set VOTES_CHAIN_RPC_URLS='{"${chainId}":["https://…"]}'.`)
     }
   }
 }

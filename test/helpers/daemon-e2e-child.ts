@@ -42,7 +42,7 @@ process.env.SEEDER_DAEMON_READY_TIMEOUT_MS = process.env.SEEDER_DAEMON_READY_TIM
 // bitsocial-cli sees the existing repo and preserves this config.
 const ipfsPath = path.join(dataPath, '.bitsocial-cli.ipfs')
 fs.mkdirSync(ipfsPath, {recursive: true})
-const kuboBinary: string = require('kubo').path()
+const kuboBinary: string = require('@pkcprotocol/kubo').path()
 const initResult = spawnSync(kuboBinary, ['init', '--profile', 'server'], {
   env: {...process.env, IPFS_PATH: ipfsPath},
   encoding: 'utf8'
@@ -103,6 +103,20 @@ try {
   await kuboPubsub.pubsub.subscribe(pubsubTopic, () => {})
   assert.equal((await kuboPubsub.pubsub.ls()).includes(pubsubTopic), true)
   step('pubsub subscribe ok')
+
+  // The real `bitsocial reachability status --json` of this daemon parses into log lines.
+  // The node is loopback-only with no peers, so the verdict itself is not asserted, only that
+  // the command ran against this daemon's data path and its JSON has the fields read here.
+  const {readReachability} = await import('../../lib/reachability.ts')
+  const reachability = await readReachability()
+  assert.ok(!reachability.key.startsWith('failed'), `reachability status could not be read: ${reachability.lines.join(' | ')}`)
+  assert.match(reachability.lines[0], /^.*browsers .*this seeder: \S/)
+  assert.match(reachability.lines[1], /^desktop nodes \(kubo\/helia\) \S/)
+  const [browsersStatus, desktopStatus] = JSON.parse(reachability.key)
+  for (const status of [browsersStatus, desktopStatus]) {
+    assert.ok(['ok', 'warn', 'fail', 'unknown'].includes(status), `unexpected connectivity status ${status}`)
+  }
+  step(`reachability status read: ${reachability.lines.join(' | ')}`)
 
   // Full seeding loop: host a community on the daemon, point the seeder at it,
   // and wait for its update to reconcile pins into the durable queues. No

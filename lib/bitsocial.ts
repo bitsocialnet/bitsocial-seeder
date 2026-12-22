@@ -4,12 +4,15 @@ import {create as createKubo} from 'kubo-rpc-client'
 import {Agent as HttpsAgent} from 'https'
 import {Agent as HttpAgent} from 'http'
 import PKC from '@pkcprotocol/pkc-js'
+import {errorMessage, log, rootLogger} from './log.ts'
 
 const pkc = await PKC({
-  pkcRpcClientsOptions: [config.pkcRpcUrl]
+  pkcRpcClientsOptions: [config.pkcRpcUrl],
+  // pkc-js logs into the seeder's root, under its own pkc-js:* namespaces.
+  logger: {instance: rootLogger}
 })
 pkc.on('error', error => {
-  console.log(`pkc rpc error: ${error?.message || error}`)
+  log.daemon.error(`pkc rpc error: ${errorMessage(error)}`)
 })
 
 const Agent = config.kuboRpcUrl?.startsWith('https') ? HttpsAgent : HttpAgent

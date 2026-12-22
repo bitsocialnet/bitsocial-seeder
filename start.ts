@@ -1,16 +1,18 @@
-import util from 'util'
-util.inspect.defaultOptions.depth = process.env.DEBUG_DEPTH as any
 import 'dotenv/config'
 import yargs from 'yargs/yargs'
 import {hideBin} from 'yargs/helpers'
 const argv = yargs(hideBin(process.argv)).argv
-console.log({argv})
 import config from './config.ts'
+import {errorMessage, log as logs} from './lib/log.ts'
 import {db} from './lib/db.ts'
 import {discoverCommunitiesFromLists} from './lib/discover-communities.ts'
 import {ensureDaemon, isBundledDaemonRunning, stopDaemon} from './lib/daemon.ts'
+import {runReachabilitySetup, watchReachability} from './lib/reachability.ts'
 import seederState from './lib/seeder-state.ts'
 import {checkRuntimeDependencyUpdates, checkForUpdate} from './lib/update-check.ts'
+
+const log = logs.start
+log({argv})
 
 // Either half can be switched off (COMMUNITY_LIST_SOURCES=none / VOTES_MANIFEST_SOURCES=none),
 // so a votes-only seeder is a supported config — only *both* off is a misconfiguration.
@@ -20,7 +22,7 @@ const communitiesEnabled = Boolean(
 const votesEnabled = config.votes.manifestSources.length > 0
 
 if (!communitiesEnabled && !votesEnabled) {
-  console.log(`nothing to seed: both 'seeding.communityListSources' (COMMUNITY_LIST_SOURCES) and 'votes.manifestSources' (VOTES_MANIFEST_SOURCES) are empty`)
+  log(`nothing to seed: both 'seeding.communityListSources' (COMMUNITY_LIST_SOURCES) and 'votes.manifestSources' (VOTES_MANIFEST_SOURCES) are empty`)
   process.exit()
 }
 
@@ -47,7 +49,7 @@ const shutdown = (signum: string) => {
     process.exit(1)
   }
   shuttingDown = true
-  console.log(`received ${signum}, shutting down`)
+  log(`received ${signum}, shutting down`)
   abortController.abort()
   const exit = () => {
     try { db.close() } catch {}
@@ -102,7 +104,7 @@ const runTickWorker = async (queue: any, workerId: string, processFn: () => any)
       await processFn()
     }
     catch (error: any) {
-      console.log(`${workerId} error: ${error?.message || error}`)
+      log.error(`${workerId} error: ${errorMessage(error)}`)
     }
     try { job.ack() } catch {}
   }
@@ -132,7 +134,7 @@ runTickWorker(updateCheckTickQ, 'update-check-worker', async () => {
   }
   await checkForUpdate({timeoutMs: config.updateCheck.timeoutMs})
   await checkRuntimeDependencyUpdates({timeoutMs: config.updateCheck.timeoutMs})
-}).catch(error => console.log(`update-check worker exited: ${error?.message || error}`))
+}).catch(error => log.error(`update-check worker exited: ${errorMessage(error)}`))
 
 if (config.updateCheck.enabled !== false) {
   updateCheckTickQ.enqueue({reason: 'startup'})
@@ -146,7 +148,7 @@ if (votesEnabled) {
   shutdownCleanups.push(destroyVotesSeeder)
   votesTickQ = tickQueue('votes-tick')
   runTickWorker(votesTickQ, 'votes-worker', () => votesTick())
-    .catch(error => console.log(`votes worker exited: ${error?.message || error}`))
+    .catch(error => log.error(`votes worker exited: ${errorMessage(error)}`))
   votesTickQ.enqueue({reason: 'startup'})
 }
 
@@ -162,7 +164,7 @@ if (votesEnabled) {
 const startCommunitySeeding = async () => {
   // --- discover loop ---
   runTickWorker(discoverTickQ, 'discover-worker', () => discoverCommunitiesFromLists())
-    .catch(error => console.log(`discover worker exited: ${error?.message || error}`))
+    .catch(error => log.error(`discover worker exited: ${errorMessage(error)}`))
 
   discoverTickQ.enqueue({reason: 'startup'})
 
@@ -178,7 +180,7 @@ const startCommunitySeeding = async () => {
     if (signal.aborted) {
       return
     }
-    console.log('no communities discovered yet, checking again in 10 seconds...')
+    log('no communities discovered yet, checking again in 10 seconds...')
     await sleepOrAbort(10000)
     discoverTickQ.enqueue({reason: 'startup-retry'})
   }
@@ -195,15 +197,15 @@ const startCommunitySeeding = async () => {
   } = await import('./lib/seed-communities.ts')
 
   runTickWorker(subscribeTickQ, 'subscribe-worker', () => subscribeCommunitiesUpdates())
-    .catch(error => console.log(`subscribe worker exited: ${error?.message || error}`))
+    .catch(error => log.error(`subscribe worker exited: ${errorMessage(error)}`))
 
   runTickWorker(pubsubTickQ, 'pubsub-worker', async () => {
     await joinPubsubTopics()
     await providePubsubTopicRoutingCids()
-  }).catch(error => console.log(`pubsub-tick worker exited: ${error?.message || error}`))
+  }).catch(error => log.error(`pubsub-tick worker exited: ${errorMessage(error)}`))
 
   for (const pinWorker of spawnPinWorkers(signal)) {
-    pinWorker.catch(error => console.log(`pin worker exited: ${error?.message || error}`))
+    pinWorker.catch(error => log.error(`pin worker exited: ${errorMessage(error)}`))
   }
 
   subscribeTickQ.enqueue({reason: 'startup'})
@@ -252,11 +254,29 @@ const waitForDaemonWithBackoff = async () => {
         return false
       }
       const waitMs = Math.min(daemonRetryMaxMs, daemonRetryBaseMs * 2 ** Math.min(attempt - 1, 5))
-      console.error(`community seeding is DOWN, attempt ${attempt} to reach the bitsocial daemon failed: ${error?.message || error} — votes seeding is unaffected; retrying in ${Math.round(waitMs / 1000)}s`)
+      log.error(`community seeding is DOWN, attempt ${attempt} to reach the bitsocial daemon failed: ${error?.message || error} — votes seeding is unaffected; retrying in ${Math.round(waitMs / 1000)}s`)
       await sleepOrAbort(waitMs)
     }
   }
   return false
+}
+
+// Browser reachability, only for a daemon this process spawned (an external daemon is its
+// operator's to set up, with their own CLI). Runs after the daemon is ready and BEFORE the
+// community workers start: setup can make the daemon restart kubo to apply new listeners, and
+// kubo forgets its pubsub subscriptions when it restarts, so it must happen before the seeder
+// joins any topic. Setup never throws; the daemon is then awaited again in case kubo is
+// coming back up.
+const setUpReachability = async (waitForDaemon: () => Promise<unknown>) => {
+  if (!isBundledDaemonRunning() || signal.aborted) {
+    return
+  }
+  if (config.daemon.reachabilitySetup) {
+    await runReachabilitySetup()
+    await waitForDaemon()
+  }
+  watchReachability({signal, isDaemonRunning: isBundledDaemonRunning})
+    .catch(error => log.error(`reachability watcher exited: ${errorMessage(error)}`))
 }
 
 if (communitiesEnabled && votesEnabled) {
@@ -269,22 +289,24 @@ if (communitiesEnabled && votesEnabled) {
   waitForDaemonWithBackoff()
     .then(async ready => {
       if (ready) {
+        await setUpReachability(waitForDaemonWithBackoff)
         await startCommunitySeeding()
       }
     })
-    .catch(error => console.error(`community seeding failed to start: ${error?.message || error}`))
+    .catch(error => log.error(`community seeding failed to start: ${errorMessage(error)}`))
 }
 else if (communitiesEnabled) {
   // Communities-only: nothing would be left running, so fail fast and let the supervisor
   // restart us. That is a clearer signal than idling with no daemon and nothing to seed.
   try {
     await ensureDaemon()
+    await setUpReachability(ensureDaemon)
   }
   catch (error: any) {
     // A shutdown signal stops a bundled daemon that is still booting, which fails
     // ensureDaemon(); shutdown() owns the exit then.
     if (!signal.aborted) {
-      console.error(error?.message || error)
+      log.error(errorMessage(error))
       process.exit(1)
     }
   }
@@ -293,7 +315,7 @@ else if (communitiesEnabled) {
   }
 }
 else {
-  console.log('community seeding disabled (COMMUNITY_LIST_SOURCES=none), seeding votes only (no bitsocial daemon needed)')
+  log('community seeding disabled (COMMUNITY_LIST_SOURCES=none), seeding votes only (no bitsocial daemon needed)')
 }
 
 // --- register scheduler entries (durable periodic re-enqueue) ---
@@ -318,4 +340,4 @@ if (votesEnabled) {
 }
 
 scheduler.run('bitsocial-seeder', signal)
-  .catch(error => console.log(`scheduler exited: ${error?.message || error}`))
+  .catch(error => log.error(`scheduler exited: ${errorMessage(error)}`))

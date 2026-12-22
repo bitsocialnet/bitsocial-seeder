@@ -16,6 +16,17 @@ if (!Number.isSafeInteger(blockstoreGcGraceMs) || blockstoreGcGraceMs < 0) {
   throw new Error('VOTES_BLOCKSTORE_GC_GRACE_MS must be a non-negative integer (0 disables GC)')
 }
 
+// A whole number of at least 1, or the default when the variable is unset or empty.
+export const parsePositiveInteger = (name: string, value: string | undefined, defaultValue: number) => {
+  const normalized = value?.trim()
+  if (!normalized) return defaultValue
+  const parsed = Number(normalized)
+  if (!/^\d+$/.test(normalized) || !Number.isSafeInteger(parsed) || parsed < 1) {
+    throw new Error(`${name} must be a positive integer`)
+  }
+  return parsed
+}
+
 export const defaultCommunityListSources = [
   'https://api.github.com/repos/bitsocialnet/lists/contents/5chan-directories?ref=master',
   'https://api.github.com/repos/bitsocialnet/lists/contents/seedit-directories?ref=master'
@@ -31,7 +42,7 @@ export const defaultVotesManifestSources = [
 // httpRoutersOptions — keep in sync); the votes library's built-in announcer
 // (PubsubVoterOptions.httpRouterUrls) announces the embedded libp2p peer to the same set
 // so voters' findProviders() can find it.
-const defaultVotesHttpRouterUrls = 'https://peers.pleb.bot,https://routing.lol,https://peers.forumindex.com,https://peers.plebpubsub.xyz,https://routerofbitsocial.xyz,https://bsotracker.online'
+const defaultVotesHttpRouterUrls = 'https://peers.pleb.bot,https://routing.lol,https://routerofbitsocial.xyz,https://bsotracker.online'
 // An unset or empty env var falls through to the defaults below, so "I want zero sources"
 // needs a spelling of its own: `none` (case-insensitive). COMMUNITY_LIST_SOURCES=none is a
 // votes-only seeder, VOTES_MANIFEST_SOURCES=none a communities-only one.
@@ -105,7 +116,22 @@ export default {
     // cold join (63 concurrent checkpoint pulls) — raise it on a public seeder.
     fetchMaxStreams: Number(process.env.VOTES_FETCH_MAX_STREAMS || 256),
     // How many contests cold-join concurrently on reconcile.
-    updateConcurrency: Number(process.env.VOTES_UPDATE_CONCURRENCY || 8)
+    updateConcurrency: Number(process.env.VOTES_UPDATE_CONCURRENCY || 8),
+    // How much memory gossipsub may spend remembering ONE peer's topic subscriptions. Each
+    // topic costs its string length plus about 1 KiB, and subscriptions past the budget are
+    // ignored without an error: this node then never publishes to that peer on those topics.
+    // gossipsub's own default is 1 MiB (about 1,000 topics per peer); a seeder meets peers
+    // that follow far more, so the default here is 8 MiB (about 8,000 topics per peer), the
+    // value pkc-js uses for its clients. Not higher by default: the node is public, peer ids
+    // are free, and every connected peer may fill its budget, so the budget times the number
+    // of connections has to stay well under the heap cap.
+    // It is an upper bound per connected peer, not memory reserved up front.
+    pubsubMaxTopicBytesPerPeer: parsePositiveInteger('VOTES_PUBSUB_MAX_TOPIC_BYTES_PER_PEER', process.env.VOTES_PUBSUB_MAX_TOPIC_BYTES_PER_PEER, 8 * 1024 * 1024),
+    // How many subscriptions one inbound gossipsub message may carry. A peer announces all
+    // its topics in a single message on connect, and gossipsub drops the WHOLE message past
+    // this limit (default 5,000), so such a peer is known for none of its topics whatever
+    // the byte budget above is. Kept in step with that budget: 8,000.
+    pubsubMaxSubscriptionsPerRpc: parsePositiveInteger('VOTES_PUBSUB_MAX_SUBSCRIPTIONS_PER_RPC', process.env.VOTES_PUBSUB_MAX_SUBSCRIPTIONS_PER_RPC, 8_000)
   },
   updateCheck: {
     enabled: process.env.SEEDER_UPDATE_CHECK_ENABLED !== 'false',
@@ -124,7 +150,20 @@ export default {
     dataPath: process.env.SEEDER_DAEMON_DATA_PATH,
     logPath: process.env.SEEDER_DAEMON_LOG_PATH,
     readyTimeoutMs: Number(process.env.SEEDER_DAEMON_READY_TIMEOUT_MS || 2 * 60 * 1000),
-    readyStableMs: Number(process.env.SEEDER_DAEMON_READY_STABLE_MS || 2500)
+    readyStableMs: Number(process.env.SEEDER_DAEMON_READY_STABLE_MS || 2500),
+    // Run `bitsocial reachability setup --non-interactive` against the bundled daemon on
+    // every start, so browsers can reach this seeder without the operator running anything.
+    // Setup keeps kubo's AutoTLS address and tries to add a Let's Encrypt certificate for the
+    // machine's IP on TCP 443, WebTransport on UDP 443 and UPnP port forwards; running it
+    // accepts the Let's Encrypt Subscriber Agreement. Off unless set: docker-compose.yml
+    // turns it on, an npm install leaves the choice to the operator.
+    reachabilitySetup: ['true', '1'].includes((process.env.SEEDER_REACHABILITY_SETUP || '').trim().toLowerCase()),
+    reachabilitySetupTimeoutMs: Number(process.env.SEEDER_REACHABILITY_SETUP_TIMEOUT_MS || 10 * 60 * 1000),
+    // `bitsocial reachability status` is read after this delay, then every "unsettled"
+    // interval while the answer is still unknown, then every interval; it is logged on change.
+    reachabilityStatusFirstDelayMs: 2 * 60 * 1000,
+    reachabilityStatusUnsettledIntervalMs: 5 * 60 * 1000,
+    reachabilityStatusIntervalMs: 60 * 60 * 1000
   },
   pkcRpcUrl: process.env.PKC_RPC_URL || 'ws://127.0.0.1:9138',
   kuboRpcUrl: process.env.KUBO_RPC_URL || 'http://127.0.0.1:50019/api/v0',
