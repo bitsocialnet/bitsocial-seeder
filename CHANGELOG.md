@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.10.26](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.25...v0.10.26) (2026-12-22)
+
+Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.26`
+
+### Changes
+
+- fix(communities): resubscribe a community that pkc-js stopped [skip github-alerts] ([8c40280](https://github.com/bitsocialnet/bitsocial-seeder/commit/8c40280a884332caeeb108997a1901cf11736ee9))
+- fix(pubsub): rejoin community pubsub topics Kubo no longer has [skip github-alerts] ([826f955](https://github.com/bitsocialnet/bitsocial-seeder/commit/826f9557e11007a5684049b2b14491102b74a194))
+- fix(pins): queue a pin add again after honker abandons it [skip github-alerts] ([a075f67](https://github.com/bitsocialnet/bitsocial-seeder/commit/a075f67edd2db6451acc987e5e5349f1351c9037))
+- fix(scheduler): drop tick entries left by an earlier run at boot [skip github-alerts] ([76f1c04](https://github.com/bitsocialnet/bitsocial-seeder/commit/76f1c04ec319a98455413c5c2074a150a5afdff0))
+- fix(daemon): exit when a bundled daemon adopted on a retry dies [skip github-alerts] ([35754db](https://github.com/bitsocialnet/bitsocial-seeder/commit/35754db1b229c007437ae4644faf42a21d3e1931))
+- fix(shutdown): let the bundled daemon stop gracefully on SIGTERM [skip github-alerts] ([fa250bc](https://github.com/bitsocialnet/bitsocial-seeder/commit/fa250bca827d0674e02820f626d151adb8d8db10))
+- fix(pubsub): track pending topic joins before subscribing ([2d535b3](https://github.com/bitsocialnet/bitsocial-seeder/commit/2d535b3ab83a8ac0321391c6b889fe09e6fa1d13))
+- fix(pins): reconcile Kubo mutations with the latest community requests ([e9bbc34](https://github.com/bitsocialnet/bitsocial-seeder/commit/e9bbc34e798f8b699ea899bd82ba5ac0108064c9))
+- fix(pubsub): release a failed stream without dropping its replacement ([72fd0cd](https://github.com/bitsocialnet/bitsocial-seeder/commit/72fd0cdd4cf2c4501cf93839c882e017d5dbd7f6))
+- fix(pins): renew claims during long Kubo requests ([c39718e](https://github.com/bitsocialnet/bitsocial-seeder/commit/c39718e6028f39205397e162c1e8b3884970d066))
+- fix(pins): stop renewing superseded Kubo requests ([24e21c2](https://github.com/bitsocialnet/bitsocial-seeder/commit/24e21c2fb8d96b7dd3d73fb1842f267e9cfb2c5b))
+- fix(pins): refresh retained owners when they return after upgrade ([777a23e](https://github.com/bitsocialnet/bitsocial-seeder/commit/777a23e3d7be510f20f143738e5bf848acc4c79f))
+- fix(daemon): keep seeding when a stalled child exits behind healthy RPCs ([c7fa1da](https://github.com/bitsocialnet/bitsocial-seeder/commit/c7fa1daf6ac59e0f9a96df8c7fcb81eb164f07f2))
+- fix(daemon): cancel startup and failure probes on shutdown ([53c7241](https://github.com/bitsocialnet/bitsocial-seeder/commit/53c724174b6c4bfeecc472695e149c961d1b3de1))
+- fix(pubsub): keep pending registrations through topic checks ([fa336a0](https://github.com/bitsocialnet/bitsocial-seeder/commit/fa336a0e29d8350b944b5dea4e3dbe14482836e8))
+- fix(pins): adopt rollback jobs and bound stalled unpins ([2474fdc](https://github.com/bitsocialnet/bitsocial-seeder/commit/2474fdcb386abb1bce18dcf04eff8a3cf0a612be))
+
 ## [0.10.25](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.24...v0.10.25) (2026-12-19)
 
 Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.25`
