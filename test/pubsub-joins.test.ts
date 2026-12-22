@@ -9,13 +9,19 @@ const community = {address: 'a.bso', pubsubTopic: topic}
 const fixture = () => {
   const joined: PubsubJoins = {}
   const active = new Set<unknown>()
-  const requests: {accept: () => void, fail: () => void}[] = []
+  const requests: {accept: () => void, fail: () => void, streamError: (fatal: boolean) => void}[] = []
   const pubsub: Parameters<typeof joinPubsubTopic>[2] = {
     // kubo-rpc-client registers each handler before its subscribe promise settles.
-    subscribe: (_, handler) => new Promise<void>((resolve, reject) => {
+    subscribe: (_, handler, options) => new Promise<void>((resolve, reject) => {
       active.add(handler)
       requests.push({
         accept: resolve,
+        streamError: fatal => {
+          // The client passes a second argument at runtime, omitted by SubscribeOptions.
+          const onError: ((error: Error, fatal: boolean) => void) | undefined = options?.onError
+          onError?.(Error('stream error'), fatal)
+          if (fatal) active.delete(handler)
+        },
         fail: () => {
           active.delete(handler)
           reject(Error('subscribe failed'))
@@ -70,6 +76,24 @@ test('a failed join is retried on the next tick', async () => {
   join()
   requests[1].accept()
   await flush()
+  assert.equal(active.size, 1)
+  await drop()
+  assert.equal(active.size, 0)
+})
+
+test('only a fatal stream error releases the current join', async () => {
+  const {join, requests, active, drop} = fixture()
+  const first = join()
+  requests[0].accept()
+  await first
+  requests[0].streamError(false)
+  await join()
+  assert.equal(requests.length, 1, 'message errors leave the stream running')
+  requests[0].streamError(true)
+  const second = join()
+  assert.equal(requests.length, 2)
+  requests[1].accept()
+  await second
   assert.equal(active.size, 1)
   await drop()
   assert.equal(active.size, 0)

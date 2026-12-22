@@ -40,7 +40,12 @@ export const joinPubsubTopic = async (community: any, joined: PubsubJoins, pubsu
   if (!pubsubTopic || joined[pubsubTopic]) return
   const log = communityLog(community.publicKey, community.name, community.address)
   const onMessage = () => log('new pubsub message')
-  const onError = (error: Error) => log.error('pubsub subscribe onError', error)
+  const onError = (error: Error, fatal?: boolean) => {
+    log.error('pubsub subscribe onError', error)
+    // Kubo drops the handler after a fatal read error. A malformed message
+    // leaves the stream open, and an old stream must not release its replacement.
+    if (fatal && joined[pubsubTopic] === join) delete joined[pubsubTopic]
+  }
 
   // kubo-rpc-client registers the handler before subscribe() resolves. Track it now so a
   // second community or a queued tick can't open another stream and lose the first handle.
