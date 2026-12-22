@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {setImmediate as flush} from 'node:timers/promises'
-import {joinPubsubTopic, type PubsubJoins} from '../lib/community-subscriptions.ts'
+import {joinPubsubTopic, reconcilePubsubTopics, type PubsubJoins} from '../lib/community-subscriptions.ts'
 
 const topic = 'shared-topic'
 const community = {address: 'a.bso', pubsubTopic: topic}
@@ -37,8 +37,22 @@ const fixture = () => {
     delete joined[topic]
     return unsubscribe()
   }
-  return {join, drop, joined, active, requests}
+  return {join, drop, joined, active, requests, pubsub}
 }
+
+test('a listing during registration must not replace the pending join', async () => {
+  const {pubsub, joined, requests, active, drop} = fixture()
+  const tick = () => reconcilePubsubTopics({communities: [community], joined, pubsub: {...pubsub, ls: async () => []}})
+  await tick()
+  await tick()
+  assert.equal(requests.length, 1)
+  requests[0].accept()
+  await flush()
+  await tick()
+  assert.equal(requests.length, 2, 'a missing established stream must still rejoin')
+  assert.equal(active.size, 1)
+  await drop()
+})
 
 test('two aliases and a second tick share one pending Kubo subscription', async () => {
   const {join, drop, active, requests} = fixture()

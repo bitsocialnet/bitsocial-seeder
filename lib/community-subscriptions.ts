@@ -73,13 +73,13 @@ export const reconcilePubsubTopics = async ({communities, joined, pubsub, lsTime
     }
   }
 
-  // A recorded join only means subscribe() started. Kubo forgets its subscriptions when it
-  // restarts (bitsocial-cli restarts it in place), the HTTP stream can end on its own, and
-  // kubo-rpc-client reports neither to us. So forget every join Kubo no longer has and let the
-  // loop below join it again; when ls() fails, Kubo is unreachable and joining would fail too.
+  // Kubo forgets its subscriptions on restart, and an HTTP stream can end silently.
+  // Check only streams established before the listing started. A pending handler may
+  // still be registering, or finish while ls() is in flight.
   // kubo-rpc-client sets no timeout of its own, and this tick is awaited by the only pubsub
   // worker, so a wedged Kubo must not hold it: a timed-out ls counts as a failed one.
-  if (Object.keys(joined).length) {
+  const established = Object.entries(joined).filter(([, join]) => !join.pending)
+  if (established.length) {
     let kuboTopics: Set<string> | undefined
     try {
       kuboTopics = new Set(await pubsub.ls({signal: AbortSignal.timeout(lsTimeoutMs)}))
@@ -87,11 +87,11 @@ export const reconcilePubsubTopics = async ({communities, joined, pubsub, lsTime
     catch (error) {
       log.communities.error(`pubsub ls error: ${errorMessage(error)}`)
     }
-    for (const pubsubTopic in joined) {
-      if (!kuboTopics || kuboTopics.has(pubsubTopic)) {
+    for (const [pubsubTopic, join] of established) {
+      if (!kuboTopics || kuboTopics.has(pubsubTopic) || joined[pubsubTopic] !== join) {
         continue
       }
-      const {community, unsubscribe} = joined[pubsubTopic]
+      const {community, unsubscribe} = join
       unsubscribe().catch(logErrorMessage(community))
       delete joined[pubsubTopic]
       topicLog(community)('pubsub topic no longer joined on kubo, joining again')
@@ -103,7 +103,7 @@ export const reconcilePubsubTopics = async ({communities, joined, pubsub, lsTime
   }
 }
 
-export type PubsubJoins = Record<string, {community: any, unsubscribe: () => Promise<void>}>
+export type PubsubJoins = Record<string, {community: any, pending: boolean, unsubscribe: () => Promise<void>}>
 
 export const joinPubsubTopic = async (community: any, joined: PubsubJoins, pubsub: Pick<KuboRPCClient['pubsub'], 'subscribe' | 'unsubscribe'>) => {
   const {pubsubTopic} = community
@@ -119,10 +119,11 @@ export const joinPubsubTopic = async (community: any, joined: PubsubJoins, pubsu
 
   // kubo-rpc-client registers the handler before subscribe() resolves. Track it now so a
   // second community or a queued tick can't open another stream and lose the first handle.
-  const join = {community, unsubscribe: () => pubsub.unsubscribe(pubsubTopic, onMessage)}
+  const join = {community, pending: true, unsubscribe: () => pubsub.unsubscribe(pubsubTopic, onMessage)}
   joined[pubsubTopic] = join
   try {
     await pubsub.subscribe(pubsubTopic, onMessage, {onError})
+    join.pending = false
     if (joined[pubsubTopic] === join) log('subscribed pubsub')
   }
   catch (error) {

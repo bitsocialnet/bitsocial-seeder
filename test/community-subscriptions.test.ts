@@ -140,7 +140,7 @@ const createFakeKuboPubsub = () => {
     }
   }
 }
-// The join loop records a join from subscribe()'s .then, which runs after the tick returns.
+// Let the join loop mark the handler as established after subscribe resolves.
 const flush = () => new Promise(resolve => setImmediate(resolve))
 
 // Kubo forgets its pubsub subscriptions when it restarts (bitsocial-cli restarts it in place,
