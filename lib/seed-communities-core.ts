@@ -199,9 +199,20 @@ export const handleCommunityUpdate = (community: any, communityKey: string) => {
 
 export const runOneWorker = async (queue: any, workerId: string, signal: AbortSignal, processJob: (job: any, signal: AbortSignal) => Promise<void>) => {
   for await (const job of queue.claim(workerId, {signal})) {
-    // A stuck RPC must not keep a CID locked across a reclaim or shutdown.
-    const remainingMs = Math.max(0, job.claimExpiresAt * 1000 - Date.now())
-    const request = AbortSignal.any([signal, AbortSignal.timeout(remainingMs)])
+    // Recursive pins can outlive the initial lease. Stop the RPC if Honker
+    // no longer recognizes this claim or the worker is shutting down.
+    const lease = new AbortController()
+    const request = AbortSignal.any([signal, lease.signal])
+    const heartbeat = setInterval(() => {
+      if (request.aborted) return
+      try {
+        if (!job.heartbeat(queue.visibilityTimeoutS)) lease.abort()
+      }
+      catch (error) {
+        lease.abort(error)
+      }
+    }, queue.visibilityTimeoutS * 1000 / 3)
+    heartbeat.unref()
     try {
       request.throwIfAborted()
       await processJob(job, request)
@@ -218,6 +229,9 @@ export const runOneWorker = async (queue: any, workerId: string, signal: AbortSi
       catch (retryError: any) {
         jobLog.error(`${workerId} job ${job.id} retry failed: ${errorMessage(retryError)}`)
       }
+    }
+    finally {
+      clearInterval(heartbeat)
     }
   }
 }

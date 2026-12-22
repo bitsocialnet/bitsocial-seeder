@@ -276,3 +276,63 @@ test('stopping a worker cancels an in-flight Kubo request and leaves its job rec
   await run(claim('replacement'))
   assert.ok(pins.has('page'))
 })
+
+test('a slow pin keeps its claim beyond the initial lease and stops renewing after ack', async t => {
+  t.mock.timers.enable({apis: ['setInterval']})
+  update(true)
+  const stop = new AbortController()
+  const entered = deferred<AbortSignal>()
+  const release = deferred()
+  const processJob = makeProcessPinOp({pin: {add: async (cid: string, {signal}: {signal: AbortSignal}) => {
+    entered.resolve(signal)
+    await release.promise
+    signal.throwIfAborted()
+    pins.add(cid)
+  }}})
+  const worker = runOneWorker(pinOpQueue, 'slow', stop.signal, processJob)
+  const request = await entered.promise
+  // Honker uses the SQLite clock. Age its deadline by the same amount as
+  // the mocked JS clock four times, past the original 600-second lease.
+  for (let i = 0; i < 4; i++) {
+    db.query("UPDATE _honker_live SET claim_expires_at = claim_expires_at - 200 WHERE queue = 'pin-op'")
+    t.mock.timers.tick(200_000)
+  }
+  const duplicate = pinOpQueue.claimOne('second')
+  release.resolve()
+  await new Promise(resolve => setImmediate(resolve))
+  t.mock.timers.tick(600_000)
+  const aborted = request.aborted
+  stop.abort()
+  await worker
+  assert.equal(duplicate, null)
+  assert.equal(aborted, false)
+  assert.ok(pins.has('page'))
+  assert.equal(db.query("SELECT id FROM _honker_live WHERE queue = 'pin-op'").length, 0)
+})
+
+test('losing the lease cancels the old request and leaves the new claim intact', async t => {
+  t.mock.timers.enable({apis: ['setInterval']})
+  update(true)
+  const stop = new AbortController()
+  const entered = deferred<AbortSignal>()
+  const release = deferred()
+  const processJob = makeProcessPinOp({pin: {add: async (cid: string, {signal}: {signal: AbortSignal}) => {
+    entered.resolve(signal)
+    await release.promise
+    signal.throwIfAborted()
+    pins.add(cid)
+  }}})
+  const worker = runOneWorker(pinOpQueue, 'paused', stop.signal, processJob)
+  const request = await entered.promise
+  db.query("UPDATE _honker_live SET claim_expires_at = 0 WHERE queue = 'pin-op'")
+  const replacement = claim('replacement')
+  t.mock.timers.tick(200_000)
+  const aborted = request.aborted
+  stop.abort()
+  release.resolve()
+  await worker
+  assert.ok(aborted)
+  assert.ok(!pins.has('page'))
+  await run(replacement)
+  assert.ok(pins.has('page'))
+})
