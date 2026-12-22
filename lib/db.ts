@@ -57,5 +57,14 @@ for (const statement of SCHEMA.split(';').map(s => s.trim()).filter(Boolean)) {
   db.query(statement)
 }
 
+// Snapshot retained owners before startup discovery changes the selection.
+// Older workers could unpin their data when a co-owner dropped the same CID.
+// Wait for a fresh update before restoring anything for a stopped community.
+if (!db.query("SELECT 1 FROM seeder_metadata WHERE key = 'pin-jobs-adopted'").length) {
+  db.query(`INSERT OR IGNORE INTO seeder_metadata (key, value)
+    SELECT DISTINCT 'restore-pins:' || community_key, '1' FROM community_pins
+    WHERE community_key NOT IN (SELECT community_key FROM communities)`)
+}
+
 export {db, dbPath}
 export default db

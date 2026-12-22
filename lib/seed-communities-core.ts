@@ -81,10 +81,10 @@ export const retryExpiredPinJobs = () => {
 
 // Shared throttle-and-enqueue for pubsub routing provides.
 // Returns true if the provide was enqueued (and the throttle row updated),
-// false if the 6h throttle window has not elapsed for this (community, cid).
+// Existing owners respect the 6h throttle unless restoring a legacy pin.
 // The caller is responsible for owning the transaction so the enqueue + the
 // throttle write commit atomically with whatever other table work it's doing.
-export const enqueueRoutingProvideIfStale = (tx: any, communityKey: string, communityAddress: string, pin: any, now: number) => {
+export const enqueueRoutingProvideIfStale = (tx: any, communityKey: string, communityAddress: string, pin: any, now: number, restore = false) => {
   const {cid, name, pubsubTopic} = pin
   // The periodic provide tick can see an IPNS routing CID before the first update.
   const newOwner = tx.execute(
@@ -96,7 +96,7 @@ export const enqueueRoutingProvideIfStale = (tx: any, communityKey: string, comm
     [communityKey, cid]
   )[0]
   const lastQueuedAtMs = (throttleRow?.last_queued_at || 0) * 1000
-  if (!newOwner && Date.now() - lastQueuedAtMs < config.seeding.pubsubRoutingProvideIntervalMs) {
+  if (!restore && !newOwner && Date.now() - lastQueuedAtMs < config.seeding.pubsubRoutingProvideIntervalMs) {
     return false
   }
   enqueuePinJob(tx, pubsubRoutingQueue, {communityKey, cid, name, pubsubTopic, communityAddress})
@@ -137,6 +137,13 @@ export const handleCommunityUpdate = (community: any, communityKey: string) => {
   try {
     const currentRows = tx.query('SELECT cid FROM community_pins WHERE community_key = ?', [communityKey])
     const currentSet = new Set(currentRows.map(row => row.cid))
+    // A retained pre-upgrade row is not proof that Kubo still has the pin.
+    // Refresh once, preserving any live claims adopted during the upgrade.
+    const restore = tx.execute('DELETE FROM seeder_metadata WHERE key = ?', ['restore-pins:' + communityKey])
+    const pending = restore
+      ? new Set(tx.query('SELECT cid FROM pending_pin_jobs WHERE community_key = ?', [communityKey]).map(row => row.cid))
+      : undefined
+    const needsRestore = (cid: string) => pending !== undefined && !pending.has(cid)
 
     // Stale pins: anything we track for this community that isn't in the new desired set.
     for (const {cid} of currentRows) {
@@ -149,9 +156,9 @@ export const handleCommunityUpdate = (community: any, communityKey: string) => {
       removed++
     }
 
-    // New content cids: anything in contentPins not already tracked. These go to the pin-op queue.
+    // Queue new content and any retained CIDs that need a one-time refresh.
     for (const {cid, name} of contentPins) {
-      if (currentSet.has(cid)) {
+      if (currentSet.has(cid) && !needsRestore(cid)) {
         continue
       }
       enqueuePinJob(tx, pinOpQueue, {op: 'add', communityKey, cid, name, communityAddress: community.address})
@@ -168,7 +175,7 @@ export const handleCommunityUpdate = (community: any, communityKey: string) => {
     // The cid is also tracked in community_pins so the staleness sweep above
     // unpins it later if the community drops the pubsub topic.
     for (const pin of pubsubRoutingPins) {
-      if (enqueueRoutingProvideIfStale(tx, communityKey, community.address, pin, now)) {
+      if (enqueueRoutingProvideIfStale(tx, communityKey, community.address, pin, now, needsRestore(pin.cid))) {
         queuedRouting++
       }
     }
