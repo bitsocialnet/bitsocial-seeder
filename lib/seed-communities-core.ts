@@ -26,22 +26,36 @@ const cidLog = (cid: unknown, ...communityIdentifiers: unknown[]) =>
 export const pinOpQueue = db.queue('pin-op', {maxAttempts: 3, visibilityTimeoutS: 600})
 export const pubsubRoutingQueue = db.queue('pubsub-routing-provide', {maxAttempts: 3, visibilityTimeoutS: 600})
 
-// Adopt live pre-upgrade jobs (including delayed retries and final claims)
-// once, before workers start. Repeating this at every boot could revive a
-// superseded retry after its replacement has already finished.
-if (!db.query("SELECT 1 FROM seeder_metadata WHERE key = 'pin-jobs-adopted'").length) {
-  db.query(`INSERT OR IGNORE INTO pending_pin_jobs (community_key, cid, job_id)
+// Honker allocates increasing live job IDs. An older writer running during a rollback
+// can enqueue work without a marker. Adopt only jobs newer than our last known ID,
+// so a delayed retry cannot come back after its replacement has already finished.
+const adoptPinJobs = () => {
+  const tx = db.transaction()
+  try {
+    tx.execute(`INSERT INTO pending_pin_jobs (community_key, cid, job_id)
     SELECT json_extract(payload, '$.communityKey'), json_extract(payload, '$.cid'), MAX(id)
     FROM _honker_live WHERE queue IN ('pin-op', 'pubsub-routing-provide')
-    GROUP BY 1, 2`)
-  db.query("INSERT OR IGNORE INTO seeder_metadata (key, value) VALUES ('pin-jobs-adopted', '1')")
+      AND id > COALESCE((SELECT CAST(value AS INTEGER) FROM seeder_metadata WHERE key = 'pin-jobs-adopted'), 0)
+    GROUP BY 1, 2
+    ON CONFLICT(community_key, cid) DO UPDATE SET job_id = excluded.job_id
+    WHERE excluded.job_id > pending_pin_jobs.job_id`, [])
+    tx.execute(`INSERT OR REPLACE INTO seeder_metadata (key, value)
+      VALUES ('pin-jobs-adopted', COALESCE((SELECT seq FROM sqlite_sequence WHERE name = '_honker_live'), 0))`, [])
+    tx.commit()
+  }
+  catch (error) {
+    tx.rollback()
+    throw error
+  }
 }
+adoptPinJobs()
 
 // Keep the latest job id alongside the desired state, even for removes (where
 // there is no community_pins row). A final claim can expire without running
 // any worker cleanup. An older attempt must never clear a newer request.
 const enqueuePinJob = (tx: any, queue: typeof pinOpQueue, payload: any) => {
   const id = queue.enqueueTx(tx, payload)
+  tx.execute("UPDATE seeder_metadata SET value = ? WHERE key = 'pin-jobs-adopted'", [String(id)])
   tx.execute(
     `INSERT INTO pending_pin_jobs (community_key, cid, job_id) VALUES (?, ?, ?)
      ON CONFLICT(community_key, cid) DO UPDATE SET job_id = excluded.job_id`,
@@ -298,7 +312,11 @@ export const makeProcessPinOp = (kubo: any) => processPinJob((job, options) => m
     if (db.query('SELECT 1 FROM community_pins WHERE cid = ? LIMIT 1', [cid]).length) return
     pinLog('pin rm')
     try {
-      await kubo.pin.rm(cid, {recursive: true, ...options})
+      // A second worker can be waiting on this CID. Bound local removes while
+      // allowing recursive adds to keep fetching blocks for as long as needed.
+      const deadline = AbortSignal.timeout(30_000)
+      const signal = options.signal ? AbortSignal.any([options.signal, deadline]) : deadline
+      await kubo.pin.rm(cid, {recursive: true, signal})
     }
     catch (error) {
       // A crash can lose the ack after Kubo already removed the pin.

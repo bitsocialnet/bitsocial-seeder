@@ -5,6 +5,51 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 
+test('re-upgrade adopts a rollback writer’s live add without reviving superseded work', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'seeder-rollback-'))
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}))
+  const boot = (script: string) => {
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e', `
+      import assert from 'node:assert/strict'
+      const {db} = await import('./lib/db.ts')
+      ${script}
+      db.close()
+    `], {
+      cwd: path.resolve(import.meta.dirname, '..'),
+      env: {...process.env, SEEDER_DB_PATH: path.join(dir, 'seeder.db')},
+      encoding: 'utf8'
+    })
+    assert.equal(result.status, 0, result.stderr)
+  }
+  boot(`
+    const {handleCommunityUpdate, pinOpQueue, makeProcessPinOp} = await import('./lib/seed-communities-core.ts')
+    handleCommunityUpdate({address: 'a', updateCid: 'stale'}, 'a')
+    pinOpQueue.claimOne('first').retry(60)
+    handleCommunityUpdate({address: 'a'}, 'a')
+    const removal = pinOpQueue.claimOne('second')
+    await makeProcessPinOp({pin: {rm: async () => {}}})(removal)
+    removal.ack()
+  `)
+  boot(`
+    const queue = db.queue('pin-op', {maxAttempts: 3, visibilityTimeoutS: 600})
+    db.query("INSERT INTO community_pins VALUES ('b', 'fresh', 'update', 1)")
+    queue.enqueue({op: 'add', cid: 'fresh', communityKey: 'b'})
+  `)
+  boot(`
+    const {pinOpQueue, makeProcessPinOp} = await import('./lib/seed-communities-core.ts')
+    assert.deepEqual(db.query('SELECT cid FROM pending_pin_jobs'), [{cid: 'fresh'}])
+    const added = []
+    const add = pinOpQueue.claimOne('after')
+    await makeProcessPinOp({pin: {add: async cid => added.push(cid)}})(add)
+    add.ack()
+    assert.deepEqual(added, ['fresh'])
+  `)
+  boot(`
+    await import('./lib/seed-communities-core.ts')
+    assert.deepEqual(db.query('SELECT cid FROM pending_pin_jobs'), [])
+  `)
+})
+
 test('a returning legacy owner restores unchanged content and a shared topic once', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'seeder-return-'))
   process.env.SEEDER_DB_PATH = path.join(dir, 'seeder.db')

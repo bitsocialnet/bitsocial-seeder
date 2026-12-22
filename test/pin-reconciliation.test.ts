@@ -277,6 +277,39 @@ test('stopping a worker cancels an in-flight Kubo request and leaves its job rec
   assert.ok(pins.has('page'))
 })
 
+test('a stalled remove releases both pin workers and retries without unpinning a new owner', async t => {
+  update(true)
+  await run(claim())
+  update(false)
+  const deadline = new AbortController()
+  const timeout = t.mock.method(AbortSignal, 'timeout', () => deadline.signal)
+  const stop = new AbortController()
+  const entered = deferred()
+  const processJob = makeProcessPinOp({pin: {
+    add: kubo.pin.add,
+    rm: async (_: string, {signal}: {signal: AbortSignal}) => {
+      entered.resolve()
+      await new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), {once: true}))
+    }
+  }})
+  const workers = [runOneWorker(pinOpQueue, 'remove', stop.signal, processJob)]
+  await entered.promise
+  handleCommunityUpdate({address: 'other', updateCid: 'page'}, 'other')
+  handleCommunityUpdate({address: 'third', updateCid: 'unrelated'}, 'third')
+  workers.push(runOneWorker(pinOpQueue, 'add', stop.signal, processJob))
+  await new Promise(resolve => setImmediate(resolve))
+  assert.ok(!pins.has('unrelated'))
+  deadline.abort()
+  await new Promise(resolve => setImmediate(resolve))
+  stop.abort()
+  await Promise.all(workers)
+  assert.ok(pins.has('unrelated'))
+  assert.equal(timeout.mock.callCount(), 1, 'only the remove needs a deadline')
+  retryNow()
+  await run(claim())
+  assert.ok(pins.has('page'))
+})
+
 test('a slow pin keeps its claim beyond the initial lease and stops renewing after ack', async t => {
   t.mock.timers.enable({apis: ['setInterval']})
   update(true)
