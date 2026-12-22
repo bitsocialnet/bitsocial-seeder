@@ -30,6 +30,15 @@ const SCHEMA = `
     PRIMARY KEY (community_key, cid)
   );
 
+  CREATE INDEX IF NOT EXISTS community_pins_cid ON community_pins(cid);
+
+  CREATE TABLE IF NOT EXISTS pending_pin_jobs (
+    community_key TEXT NOT NULL,
+    cid TEXT NOT NULL,
+    job_id INTEGER NOT NULL UNIQUE,
+    PRIMARY KEY (community_key, cid)
+  );
+
   CREATE TABLE IF NOT EXISTS pubsub_routing_provides (
     community_key TEXT NOT NULL,
     cid TEXT NOT NULL,
