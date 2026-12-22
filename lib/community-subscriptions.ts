@@ -1,3 +1,4 @@
+import type {KuboRPCClient} from 'kubo-rpc-client'
 import {communityLog, errorMessage, log} from './log.ts'
 import {getCommunityKey, getCommunityLookup} from './utils.ts'
 
@@ -56,12 +57,8 @@ export const reconcileCommunitySubscriptions = async ({seeding, updating, create
 // The pubsub tick's join loop, with the Kubo pubsub client injected so it runs without a daemon.
 export const reconcilePubsubTopics = async ({communities, joined, pubsub, lsTimeoutMs = 30_000}: {
   communities: any[]
-  joined: {[pubsubTopic: string]: {community: any, unsubscribe: () => Promise<any>}}
-  pubsub: {
-    subscribe: (topic: string, handler: (message: any) => void, options: {onError: (error: any) => void}) => Promise<any>
-    unsubscribe: (topic: string, handler: (message: any) => void) => Promise<any>
-    ls: (options: {signal: AbortSignal}) => Promise<string[]>
-  }
+  joined: PubsubJoins
+  pubsub: Pick<KuboRPCClient['pubsub'], 'subscribe' | 'unsubscribe' | 'ls'>
   lsTimeoutMs?: number
 }) => {
   const pubsubTopics = communities.map(community => community.pubsubTopic)
@@ -76,7 +73,7 @@ export const reconcilePubsubTopics = async ({communities, joined, pubsub, lsTime
     }
   }
 
-  // A recorded join only means subscribe() returned. Kubo forgets its subscriptions when it
+  // A recorded join only means subscribe() started. Kubo forgets its subscriptions when it
   // restarts (bitsocial-cli restarts it in place), the HTTP stream can end on its own, and
   // kubo-rpc-client reports neither to us. So forget every join Kubo no longer has and let the
   // loop below join it again; when ls() fails, Kubo is unreachable and joining would fail too.
@@ -101,22 +98,37 @@ export const reconcilePubsubTopics = async ({communities, joined, pubsub, lsTime
     }
   }
 
-  // Join pubsub topics.
   for (const community of communities) {
-    const pubsubTopic = community.pubsubTopic
-    if (!pubsubTopic || joined[pubsubTopic]) {
-      continue
-    }
-    const onMessage = () => {
-      topicLog(community)('new pubsub message')
-    }
-    const onError = (error: any) => {
-      topicLog(community).error('pubsub subscribe onError', error)
-    }
-    pubsub.subscribe(pubsubTopic, onMessage, {onError}).then(() => {
-      topicLog(community)('subscribed pubsub')
-      const unsubscribe = () => pubsub.unsubscribe(pubsubTopic, onMessage)
-      joined[pubsubTopic] = {community, unsubscribe}
-    }).catch(error => topicLog(community).error(`pubsub subscribe error: ${errorMessage(error)}`))
+    void joinPubsubTopic(community, joined, pubsub)
+  }
+}
+
+export type PubsubJoins = Record<string, {community: any, unsubscribe: () => Promise<void>}>
+
+export const joinPubsubTopic = async (community: any, joined: PubsubJoins, pubsub: Pick<KuboRPCClient['pubsub'], 'subscribe' | 'unsubscribe'>) => {
+  const {pubsubTopic} = community
+  if (!pubsubTopic || joined[pubsubTopic]) return
+  const log = communityLog(community.publicKey, community.name, community.address)
+  const onMessage = () => log('new pubsub message')
+  const onError = (error: Error, fatal?: boolean) => {
+    log.error('pubsub subscribe onError', error)
+    // Kubo drops the handler after a fatal read error. A malformed message
+    // leaves the stream open, and an old stream must not release its replacement.
+    if (fatal && joined[pubsubTopic] === join) delete joined[pubsubTopic]
+  }
+
+  // kubo-rpc-client registers the handler before subscribe() resolves. Track it now so a
+  // second community or a queued tick can't open another stream and lose the first handle.
+  const join = {community, unsubscribe: () => pubsub.unsubscribe(pubsubTopic, onMessage)}
+  joined[pubsubTopic] = join
+  try {
+    await pubsub.subscribe(pubsubTopic, onMessage, {onError})
+    if (joined[pubsubTopic] === join) log('subscribed pubsub')
+  }
+  catch (error) {
+    // Unsubscribing while the request is pending can reject it after the topic was rejoined.
+    if (joined[pubsubTopic] !== join) return
+    delete joined[pubsubTopic]
+    log.error(`pubsub subscribe error: ${errorMessage(error)}`)
   }
 }

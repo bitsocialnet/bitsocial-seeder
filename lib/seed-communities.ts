@@ -1,5 +1,5 @@
 import config from '../config.ts'
-import {reconcileCommunitySubscriptions, reconcilePubsubTopics} from './community-subscriptions.ts'
+import {reconcilePubsubTopics, reconcileCommunitySubscriptions, type PubsubJoins} from './community-subscriptions.ts'
 import {getCommunityPubsubTopicRoutingPins} from './community-cids.ts'
 import seederState from './seeder-state.ts'
 import {kubo, kuboPubsub, pkc} from './bitsocial.ts'
@@ -26,7 +26,7 @@ const logCommunityError = (community: any, what: string) => (error: any) =>
 // each time the subscribe scheduler tick runs against a not-yet-subscribed
 // community.
 const communitiesUpdating: {[communityKey: string]: any} = {}
-const pubsubTopicsJoined: {[pubsubTopic: string]: {community: any, unsubscribe: () => Promise<any>}} = {}
+const pubsubTopicsJoined: PubsubJoins = {}
 
 export const subscribeCommunitiesUpdates = async () => {
   const seeding = seederState.communitiesSeeding || []
