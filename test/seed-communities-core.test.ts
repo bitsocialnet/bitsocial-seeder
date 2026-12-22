@@ -134,9 +134,11 @@ test('processPinOp pins and unpins through kubo', async () => {
 
   await processPinOp({payload: {op: 'add', cid: 'cid-a', name: 'page hot', communityAddress: 'testing.bso'}})
   await processPinOp({payload: {op: 'remove', cid: 'cid-b', communityAddress: 'testing.bso'}})
+  const removeSignal = calls[1][2].signal
+  assert.ok(removeSignal instanceof AbortSignal)
   assert.deepEqual(calls, [
     ['add', 'cid-a', {recursive: true}],
-    ['rm', 'cid-b', {recursive: true}]
+    ['rm', 'cid-b', {recursive: true, signal: removeSignal}]
   ])
 
   await assert.rejects(
