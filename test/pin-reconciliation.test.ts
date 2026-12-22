@@ -336,3 +336,38 @@ test('losing the lease cancels the old request and leaves the new claim intact',
   await run(replacement)
   assert.ok(pins.has('page'))
 })
+
+for (const concurrency of [1, 2]) {
+  test(`a superseded stalled pin releases the queue with ${concurrency} worker(s)`, async t => {
+    t.mock.timers.enable({apis: ['setInterval']})
+    update(true)
+    const stop = new AbortController()
+    const entered = deferred<AbortSignal>()
+    const mutations: string[] = []
+    const processJob = makeProcessPinOp({pin: {
+      add: async (cid: string, {signal}: {signal: AbortSignal}) => {
+        if (cid === 'page') {
+          entered.resolve(signal)
+          await new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), {once: true}))
+        }
+        mutations.push('add ' + cid)
+      },
+      rm: async (cid: string) => { mutations.push('remove ' + cid) }
+    }})
+    const workers = [runOneWorker(pinOpQueue, 'one', stop.signal, processJob)]
+    const request = await entered.promise
+    handleCommunityUpdate({address: 'test.bso', updateCid: 'other'}, 'test')
+    if (concurrency === 2) workers.push(runOneWorker(pinOpQueue, 'two', stop.signal, processJob))
+    await new Promise(resolve => setImmediate(resolve))
+    const busy = db.query("SELECT id FROM _honker_live WHERE state = 'processing'").length
+    t.mock.timers.tick(200_000)
+    await new Promise(resolve => setImmediate(resolve))
+    const cancelled = request.aborted
+    stop.abort()
+    await Promise.all(workers)
+    assert.equal(busy, concurrency)
+    assert.ok(cancelled, 'the old add must be cancelled before shutdown')
+    assert.deepEqual(mutations.sort(), ['add other', 'remove page'])
+    assert.equal(db.query("SELECT id FROM _honker_live WHERE queue = 'pin-op'").length, 0)
+  })
+}

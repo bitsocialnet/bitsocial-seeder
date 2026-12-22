@@ -199,14 +199,17 @@ export const handleCommunityUpdate = (community: any, communityKey: string) => {
 
 export const runOneWorker = async (queue: any, workerId: string, signal: AbortSignal, processJob: (job: any, signal: AbortSignal) => Promise<void>) => {
   for await (const job of queue.claim(workerId, {signal})) {
-    // Recursive pins can outlive the initial lease. Stop the RPC if Honker
-    // no longer recognizes this claim or the worker is shutting down.
+    // Recursive pins can outlive the initial lease. Renew only current work.
+    // Otherwise a hung add and the remove waiting behind it can occupy both
+    // workers indefinitely, even when there are other CIDs ready to pin.
     const lease = new AbortController()
     const request = AbortSignal.any([signal, lease.signal])
+    let superseded = false
     const heartbeat = setInterval(() => {
       if (request.aborted) return
       try {
-        if (!job.heartbeat(queue.visibilityTimeoutS)) lease.abort()
+        superseded = !isCurrent(job)
+        if (superseded || !job.heartbeat(queue.visibilityTimeoutS)) lease.abort()
       }
       catch (error) {
         lease.abort(error)
@@ -219,6 +222,10 @@ export const runOneWorker = async (queue: any, workerId: string, signal: AbortSi
       job.ack()
     }
     catch (error: any) {
+      if (superseded) {
+        job.ack()
+        continue
+      }
       // Leave interrupted claims for Honker to reclaim, including on restart.
       if (request.aborted && error === request.reason) continue
       const jobLog = cidLog(job.payload?.cid, job.payload?.communityKey, job.payload?.communityAddress)
