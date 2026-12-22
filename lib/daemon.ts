@@ -13,7 +13,8 @@ const localHostnames = new Set(['localhost', '127.0.0.1', '0.0.0.0', '::1', '[::
 
 let bundledDaemon: ChildProcess | undefined
 let watchedDaemon: ChildProcess | undefined
-let stoppingProgrammatically = false
+// Invalidate pending startup and failure checks even if no child is running.
+let stopGeneration = 0
 let exitHookInstalled = false
 
 const parseUrl = (urlString: string) => {
@@ -185,10 +186,10 @@ const stopBundledDaemon = (signal: NodeJS.Signals = 'SIGINT') => {
 // installs no signal handlers of its own and never calls process.exit here: the
 // caller owns shutdown (start.ts runs this as one of its shutdown cleanups).
 export const stopDaemon = (timeoutMs = 20000) => {
+  stopGeneration++
   if (!bundledDaemon || bundledDaemon.exitCode !== null || bundledDaemon.signalCode !== null) {
     return Promise.resolve()
   }
-  stoppingProgrammatically = true
   return new Promise<void>(resolve => {
     const killTimer = setTimeout(() => stopBundledDaemon('SIGKILL'), timeoutMs)
     bundledDaemon!.once('exit', () => {
@@ -217,6 +218,7 @@ export const isBundledDaemonRunning = () =>
   Boolean(bundledDaemon && bundledDaemon.exitCode === null && bundledDaemon.signalCode === null)
 
 const startBundledDaemon = () => {
+  const generation = stopGeneration
   const args = buildDaemonArgs({
     pkcRpcUrl: config.pkcRpcUrl,
     dataPath: config.daemon.dataPath,
@@ -239,13 +241,13 @@ const startBundledDaemon = () => {
   child.stderr.on('data', chunk => prefixOutput('[bitsocial daemon] ', chunk))
 
   const onFailure = async (message: string, code: number) => {
-    if (stoppingProgrammatically || bundledDaemon !== child || watchedDaemon !== child) {
+    if (generation !== stopGeneration || bundledDaemon !== child || watchedDaemon !== child) {
       return
     }
     // The child may still have been starting when a retry found an external daemon.
     // Only ask the supervisor to restart us if service actually disappeared.
     const status = await checkDaemonEndpoints()
-    if (stoppingProgrammatically || bundledDaemon !== child || status.ready) {
+    if (generation !== stopGeneration || bundledDaemon !== child || status.ready) {
       return
     }
     log.daemon.error(message)
@@ -312,7 +314,11 @@ const waitForDaemon = async (daemonProcess: ChildProcess | undefined, timeoutMs:
 }
 
 export const ensureDaemon = async () => {
+  const generation = stopGeneration
   const status = await checkDaemonEndpoints()
+  if (generation !== stopGeneration) {
+    throw new DOMException('Daemon stopped during startup', 'AbortError')
+  }
   if (status.ready) {
     // A slow child may have finished starting during retry backoff. Monitor that exact
     // child, but don't assume it owns the endpoints until we know whether they survive it.

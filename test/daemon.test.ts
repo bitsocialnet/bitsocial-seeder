@@ -303,7 +303,7 @@ test('ensureDaemon fails fast when autostart is disabled and the endpoints are d
 })
 
 // Both cases look identical to the retry. Only the owning process loses its RPCs on exit.
-const retryAfterTimeout = async (owner: 'bundled' | 'external') => {
+const retryAfterTimeout = async (owner: 'bundled' | 'external', stopDuringProbe = false) => {
   const [childPkcPort, childKuboPort] = await Promise.all([getFreePort(), getFreePort()])
   const listen = `
     const {createFakeKuboRpcServer, createFakePkcRpcServer} = await import('./test/helpers/fake-daemon-rpcs.ts')
@@ -327,7 +327,7 @@ const retryAfterTimeout = async (owner: 'bundled' | 'external') => {
       return bundled
     }
     syncBuiltinESMExports()
-    const {ensureDaemon} = await import('./lib/daemon.ts')
+    const {ensureDaemon, stopDaemon} = await import('./lib/daemon.ts')
 
     await assert.rejects(ensureDaemon(), /timed out waiting for bitsocial daemon RPCs/)
     if ('${owner}' === 'bundled') {
@@ -339,6 +339,7 @@ const retryAfterTimeout = async (owner: 'bundled' | 'external') => {
     await ensureDaemon()
     bundled.kill('SIGKILL')
     await once(bundled, 'exit')
+    if (${stopDuringProbe}) await stopDaemon()
     await new Promise(resolve => setTimeout(resolve, 3000))
     console.log('the seeder kept running')
     process.exit(0)
@@ -362,4 +363,31 @@ test('a stalled child exiting after a retry must not stop a seeder using externa
   const result = await retryAfterTimeout('external')
   assert.equal(result.status, 0, result.stderr)
   assert.match(result.stdout, /the seeder kept running/)
+})
+
+test('shutdown during the exit probe leaves the caller in charge of cleanup', async () => {
+  const result = await retryAfterTimeout('bundled', true)
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /the seeder kept running/)
+})
+
+test('shutdown during the initial probe prevents a late autostart', async () => {
+  const result = runEnsureDaemonChild(`
+    import assert from 'node:assert/strict'
+    import childProcess from 'node:child_process'
+    import {syncBuiltinESMExports} from 'node:module'
+    let spawned = false
+    childProcess.spawn = () => { spawned = true; throw Error('unexpected spawn') }
+    syncBuiltinESMExports()
+    const {ensureDaemon, stopDaemon} = await import('./lib/daemon.ts')
+    const starting = ensureDaemon()
+    await stopDaemon()
+    await assert.rejects(starting, {name: 'AbortError'})
+    assert.equal(spawned, false)
+  `, {
+    PKC_RPC_URL: `ws://127.0.0.1:${await getFreePort()}`,
+    KUBO_RPC_URL: `http://127.0.0.1:${await getFreePort()}/api/v0`,
+    SEEDER_DAEMON_AUTOSTART: 'true'
+  })
+  assert.equal(result.status, 0, result.stderr)
 })

@@ -273,6 +273,7 @@ const setUpReachability = async (waitForDaemon: () => Promise<unknown>) => {
   }
   if (config.daemon.reachabilitySetup) {
     await runReachabilitySetup()
+    if (signal.aborted) return
     await waitForDaemon()
   }
   watchReachability({signal, isDaemonRunning: isBundledDaemonRunning})
