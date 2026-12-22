@@ -12,7 +12,7 @@ const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 const localHostnames = new Set(['localhost', '127.0.0.1', '0.0.0.0', '::1', '[::1]'])
 
 let bundledDaemon: ChildProcess | undefined
-let daemonWasReady = false
+let watchedDaemon: ChildProcess | undefined
 let stoppingProgrammatically = false
 let exitHookInstalled = false
 
@@ -230,33 +230,39 @@ const startBundledDaemon = () => {
   })
 
   log.daemon('starting bundled bitsocial daemon')
-  bundledDaemon = spawn(process.execPath, args, {
+  const child = spawn(process.execPath, args, {
     env,
     stdio: ['ignore', 'pipe', 'pipe']
   })
-  bundledDaemon.stdout!.on('data', chunk => prefixOutput('[bitsocial daemon] ', chunk))
-  bundledDaemon.stderr!.on('data', chunk => prefixOutput('[bitsocial daemon] ', chunk))
-  bundledDaemon.once('error', error => {
-    if (!stoppingProgrammatically && daemonWasReady) {
-      log.daemon.error(`bundled bitsocial daemon process error: ${error.message}`)
-      process.exit(1)
-    }
-  })
-  bundledDaemon.once('exit', (code, signal) => {
-    if (stoppingProgrammatically) {
+  bundledDaemon = child
+  child.stdout.on('data', chunk => prefixOutput('[bitsocial daemon] ', chunk))
+  child.stderr.on('data', chunk => prefixOutput('[bitsocial daemon] ', chunk))
+
+  const onFailure = async (message: string, code: number) => {
+    if (stoppingProgrammatically || bundledDaemon !== child || watchedDaemon !== child) {
       return
     }
-    if (daemonWasReady) {
-      log.daemon.error(`bundled bitsocial daemon exited unexpectedly (code: ${code}, signal: ${signal})`)
-      process.exit(code || 1)
+    // The child may still have been starting when a retry found an external daemon.
+    // Only ask the supervisor to restart us if service actually disappeared.
+    const status = await checkDaemonEndpoints()
+    if (stoppingProgrammatically || bundledDaemon !== child || status.ready) {
+      return
     }
-    // Died before it was ever ready, which no longer exits the process: a combined seeder
-    // keeps its votes half alive and retries the daemon. Drop the handle so the next
-    // ensureDaemon() spawns a fresh daemon instead of waiting on this corpse forever.
-    bundledDaemon = undefined
+    log.daemon.error(message)
+    process.exit(code)
+  }
+  child.once('error', error => {
+    void onFailure(`bundled bitsocial daemon process error: ${error.message}`, 1)
+  })
+  child.once('exit', async (code, signal) => {
+    await onFailure(`bundled bitsocial daemon exited unexpectedly (code: ${code}, signal: ${signal})`, code || 1)
+    if (bundledDaemon === child) {
+      bundledDaemon = undefined
+      watchedDaemon = undefined
+    }
   })
   installExitHook()
-  return bundledDaemon
+  return child
 }
 
 const waitForDaemon = async (daemonProcess: ChildProcess | undefined, timeoutMs: number) => {
@@ -281,7 +287,7 @@ const waitForDaemon = async (daemonProcess: ChildProcess | undefined, timeoutMs:
       if (status.ready) {
         readySince = readySince || Date.now()
         if (Date.now() - readySince >= config.daemon.readyStableMs) {
-          daemonWasReady = true
+          watchedDaemon = daemonProcess
           return status
         }
       }
@@ -308,11 +314,10 @@ const waitForDaemon = async (daemonProcess: ChildProcess | undefined, timeoutMs:
 export const ensureDaemon = async () => {
   const status = await checkDaemonEndpoints()
   if (status.ready) {
-    // The daemon answering can be the one this process spawned, ready only after an earlier
-    // attempt timed out on it. It is still ours to watch: mark it ready, or its later crash
-    // would just drop the handle instead of taking the exit path below.
+    // A slow child may have finished starting during retry backoff. Monitor that exact
+    // child, but don't assume it owns the endpoints until we know whether they survive it.
     if (isBundledDaemonRunning()) {
-      daemonWasReady = true
+      watchedDaemon = bundledDaemon
     }
     log.daemon('using existing bitsocial daemon RPCs')
     await warnIfExistingDaemonMayBeStale({pkcRpcUrl: config.pkcRpcUrl})
