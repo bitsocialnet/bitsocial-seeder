@@ -8,6 +8,7 @@ import {
   pinOpQueue,
   pubsubRoutingQueue,
   enqueueRoutingProvideIfStale,
+  retryExpiredPinJobs,
   handleCommunityUpdate,
   runOneWorker,
   makeProcessPinOp,
@@ -29,6 +30,7 @@ const communitiesUpdating: {[communityKey: string]: any} = {}
 const pubsubTopicsJoined: PubsubJoins = {}
 
 export const subscribeCommunitiesUpdates = async () => {
+  retryExpiredPinJobs()
   const seeding = seederState.communitiesSeeding || []
   log.communities(`seeding ${seeding.length} communities`)
   await reconcileCommunitySubscriptions({
