@@ -1,3 +1,5 @@
+import type {KuboRPCClient} from 'kubo-rpc-client'
+import {communityLog, errorMessage} from './log.ts'
 import {getCommunityKey, getCommunityLookup} from './utils.ts'
 
 // The scheduler awaits each tick: finish stops and creations before it can retry.
@@ -29,4 +31,29 @@ export const reconcileCommunitySubscriptions = async ({seeding, updating, create
     }
     catch (error) { onError(error) }
   }))
+}
+
+export type PubsubJoins = Record<string, {community: any, unsubscribe: () => Promise<void>}>
+
+export const joinPubsubTopic = async (community: any, joined: PubsubJoins, pubsub: Pick<KuboRPCClient['pubsub'], 'subscribe' | 'unsubscribe'>) => {
+  const {pubsubTopic} = community
+  if (!pubsubTopic || joined[pubsubTopic]) return
+  const log = communityLog(community.publicKey, community.name, community.address)
+  const onMessage = () => log('new pubsub message')
+  const onError = (error: Error) => log.error('pubsub subscribe onError', error)
+
+  // kubo-rpc-client registers the handler before subscribe() resolves. Track it now so a
+  // second community or a queued tick can't open another stream and lose the first handle.
+  const join = {community, unsubscribe: () => pubsub.unsubscribe(pubsubTopic, onMessage)}
+  joined[pubsubTopic] = join
+  try {
+    await pubsub.subscribe(pubsubTopic, onMessage, {onError})
+    if (joined[pubsubTopic] === join) log('subscribed pubsub')
+  }
+  catch (error) {
+    // Unsubscribing while the request is pending can reject it after the topic was rejoined.
+    if (joined[pubsubTopic] !== join) return
+    delete joined[pubsubTopic]
+    log.error(`pubsub subscribe error: ${errorMessage(error)}`)
+  }
 }
