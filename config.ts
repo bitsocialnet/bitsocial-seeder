@@ -115,6 +115,11 @@ export default {
     // libp2p-fetch stream cap: the default 32 inbound streams strands a directory-sized
     // cold join (63 concurrent checkpoint pulls) — raise it on a public seeder.
     fetchMaxStreams: Number(process.env.VOTES_FETCH_MAX_STREAMS || 256),
+    // How many peers may be connected to the votes node at once. Every open 5chan tab is one,
+    // and past the limit new visitors are refused without a log line. 300 is libp2p's own
+    // default and close to what one CPU core carried in production (220 peers used about 80%
+    // of it), so raise it only where the seeder's core has room.
+    maxConnections: parsePositiveInteger('VOTES_MAX_CONNECTIONS', process.env.VOTES_MAX_CONNECTIONS, 300),
     // How many contests cold-join concurrently on reconcile.
     updateConcurrency: Number(process.env.VOTES_UPDATE_CONCURRENCY || 8),
     // How much memory gossipsub may spend remembering ONE peer's topic subscriptions. Each

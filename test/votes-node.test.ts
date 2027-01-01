@@ -6,6 +6,11 @@ import path from 'node:path'
 import test from 'node:test'
 import {createRequire} from 'node:module'
 import {pathToFileURL} from 'node:url'
+import {createLibp2p} from 'libp2p'
+import {webSockets} from '@libp2p/websockets'
+import {noise} from '@chainsafe/libp2p-noise'
+import {yamux} from '@chainsafe/libp2p-yamux'
+import {multiaddr} from '@multiformats/multiaddr'
 import config, {parsePositiveInteger} from '../config.ts'
 import {captureLog} from './helpers/capture-log.ts'
 import {confirmKuboPublicAddrs, createVotesNode, GOSSIPSUB_DEFAULT_DECODE_RPC_LIMITS, gossipsubSubscriptionLimits, kuboPublicIp4s} from '../lib/votes/node.ts'
@@ -50,6 +55,7 @@ const votesConfigFor = (dataDir: string, tcpPort: number, wsPort: number) => ({
   wsPort,
   httpRouterUrls: [],
   fetchMaxStreams: 64,
+  maxConnections: 300,
   pubsubMaxTopicBytesPerPeer: 8 * 1024 * 1024,
   pubsubMaxSubscriptionsPerRpc: 8000,
   peerKeyPath: path.join(dataDir, 'votes-peer.key'),
@@ -72,9 +78,14 @@ test('createVotesNode persists its identity and can borrow the daemon Kubo publi
   let firstPeerId: string
   const [tcpPort, wsPort] = await Promise.all([getFreePort(), getFreePort()])
   const votesConfig = votesConfigFor(dataDir, tcpPort, wsPort)
+  // A peer record written by an earlier version.
+  const oldPeers = path.join(votesConfig.datastorePath, 'peers')
+  fs.mkdirSync(oldPeers, {recursive: true})
+  fs.writeFileSync(path.join(oldPeers, 'old.data'), 'old')
   const helia = await createVotesNode({votesConfig, log: captureLog().log})
   try {
     firstPeerId = helia.libp2p.peerId.toString()
+    assert.equal(fs.existsSync(oldPeers), false)
 
     // The persistent identity files exist and are private to the operator.
     const keyStat = fs.statSync(path.join(dataDir, 'votes-peer.key'))
@@ -184,5 +195,29 @@ test('gossipsub subscription limits: config defaults to 8 MiB and 8,000 and reje
   assert.equal(parsePositiveInteger('X', ' 1048576 ', 7), 1048576)
   for (const value of ['0', '-1', '1.5', '1e6', '64MiB', 'NaN', '9007199254740992']) {
     assert.throws(() => parsePositiveInteger('VOTES_X', value, 7), /VOTES_X must be a positive integer/)
+  }
+})
+
+// A browser that vanishes is dropped with abort(). @libp2p/websockets before 10.1.28 then left
+// the socket open for good, and a busy seeder collected hundreds of them.
+test('createVotesNode closes the socket of a connection it aborts', {timeout: 60_000}, async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bitsocial-seeder-votes-abort-'))
+  const [tcpPort, wsPort] = await Promise.all([getFreePort(), getFreePort()])
+  const helia = await createVotesNode({votesConfig: votesConfigFor(dataDir, tcpPort, wsPort), log: captureLog().log})
+  const client = await createLibp2p({transports: [webSockets()], connectionEncrypters: [noise()], streamMuxers: [yamux()]})
+  try {
+    const opened = new Promise<any>(resolve => helia.libp2p.addEventListener('connection:open', ({detail}: any) => {
+      if (detail.remotePeer.equals(client.peerId)) resolve(detail)
+    }))
+    await client.dial(multiaddr(`/ip4/127.0.0.1/tcp/${wsPort}/ws`))
+    const connection = await opened
+    const closed = new Promise(resolve => client.addEventListener('connection:close', resolve, {once: true}))
+    connection.abort(new Error('the peer stopped answering'))
+    await Promise.race([closed, new Promise((_, reject) => setTimeout(() => reject(new Error('the socket stayed open')), 5_000).unref())])
+  }
+  finally {
+    await client.stop()
+    await helia.stop()
+    fs.rmSync(dataDir, {recursive: true, force: true})
   }
 })

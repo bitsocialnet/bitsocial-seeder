@@ -20,7 +20,7 @@ import {createHeliaLight} from 'helia'
 import {withLibp2pLight} from '@helia/libp2p'
 import {withBitswap} from '@helia/bitswap'
 import {VotesBlockstore} from './blockstore.ts'
-import {FsDatastore} from 'datastore-fs'
+import {VotesDatastore} from './datastore.ts'
 import {generateKeyPair, privateKeyFromProtobuf, privateKeyToProtobuf} from '@libp2p/crypto/keys'
 import {multiaddr} from '@multiformats/multiaddr'
 
@@ -143,6 +143,8 @@ const BOOTSTRAP_PEERS = [
   '/dnsaddr/bootstrap.libp2p.io/p2p/QmcZf59bWwK5XFi76CZX8cbJ4BhTzzA3gU1ZjYZcYW3dwt'
 ]
 
+const MAX_INCOMING_PENDING_CONNECTIONS = 100
+
 // gossipsub 17.2.1's defaultDecodeRpcLimits (message/decodeRpc.js), which the package does
 // not export. `decodeRpcLimits` replaces the defaults as a whole, so raising one field means
 // passing them all; test/votes-node.test.ts fails if this copy drifts from the installed one.
@@ -169,7 +171,7 @@ export const gossipsubSubscriptionLimits = ({pubsubMaxTopicBytesPerPeer, pubsubM
 })
 
 export const createVotesNode = async ({votesConfig, log = defaultLog.votes}: {votesConfig: any, log?: Logger}) => {
-  const {listenHost, tcpPort, wsPort, httpRouterUrls, fetchMaxStreams, peerKeyPath, blockstorePath, datastorePath} = votesConfig
+  const {listenHost, tcpPort, wsPort, httpRouterUrls, fetchMaxStreams, maxConnections, peerKeyPath, blockstorePath, datastorePath} = votesConfig
   const listen = [`/ip4/${listenHost}/tcp/${tcpPort}`]
   if (wsPort) {
     // Plain /ws on purpose, even with AutoTLS on: the websockets listener serves http and
@@ -222,10 +224,19 @@ export const createVotesNode = async ({votesConfig, log = defaultLog.votes}: {vo
   // broker that serves checkpoint blocks to cold-joining voters.
   const votesBlockstore = new VotesBlockstore(blockstorePath)
   await votesBlockstore.open()
+  // Neither helia nor libp2p opens the datastore it is given.
+  const votesDatastore = new VotesDatastore(datastorePath)
+  await votesDatastore.open()
   const helia: any = withBitswap(withLibp2pLight(createHeliaLight({blockstore: votesBlockstore}), {
     privateKey: await loadOrCreatePeerKey(peerKeyPath),
     // Persists the AutoTLS certificate (and keychain) so restarts don't re-run ACME.
-    datastore: new FsDatastore(datastorePath),
+    datastore: votesDatastore,
+    connectionManager: {
+      maxConnections,
+      // libp2p's default of 10 handshakes at once turns visitors away when many arrive together:
+      // one from another continent takes about a second.
+      maxIncomingPendingConnections: MAX_INCOMING_PENDING_CONNECTIONS
+    },
     // The library's router announcer reads libp2p.getMultiaddrs() and drops
     // private/unspecified addrs client-side. A 0.0.0.0 listen expands to the machine's
     // interface addrs; behind NAT the public address comes from the Kubo borrow
