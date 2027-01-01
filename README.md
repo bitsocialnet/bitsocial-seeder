@@ -423,6 +423,8 @@ VOTES_BLOCKSTORE_GC_GRACE_MS=86400000
 VOTES_DATASTORE_PATH=/data/votes-datastore
 VOTES_DATA_PATH=/data/votes-cache
 VOTES_FETCH_MAX_STREAMS=256
+# Peers connected to the votes node at once; each open 5chan tab is one, and more are refused
+VOTES_MAX_CONNECTIONS=300
 VOTES_UPDATE_CONCURRENCY=8
 # How many of one peer's pubsub topics the votes node remembers; see "Votes pubsub topic limits"
 VOTES_PUBSUB_MAX_TOPIC_BYTES_PER_PEER=8388608

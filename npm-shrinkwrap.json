@@ -28,7 +28,7 @@
         "@libp2p/identify": "4.1.18",
         "@libp2p/keychain": "6.1.10",
         "@libp2p/tcp": "11.0.32",
-        "@libp2p/websockets": "10.1.25",
+        "@libp2p/websockets": "10.1.29",
         "@multiformats/multiaddr": "13.0.3",
         "@pkcprotocol/pkc-js": "0.0.194",
         "@pkcprotocol/pkc-logger": "0.3.1",
@@ -2937,12 +2937,12 @@
       }
     },
     "node_modules/@libp2p/logger": {
-      "version": "6.2.17",
-      "resolved": "https://registry.npmjs.org/@libp2p/logger/-/logger-6.2.17.tgz",
-      "integrity": "sha512-aKmEXNBzUVTRdY+BsLlWr7EELIJ7ekkzpTFpJVtZQ+IBSfXz8aSh3A5I1kk28lMJ/ds5rlfZPMKOMI+NirxMpA==",
+      "version": "6.2.18",
+      "resolved": "https://registry.npmjs.org/@libp2p/logger/-/logger-6.2.18.tgz",
+      "integrity": "sha512-oXOwlG8tIvC33bzXcV6PjWuTmFXsQp6Hdcwn+A2tYUA7PeGCJGEvRV7xgziAYVnP27LcXVxtXxzkv9TCYM/M1Q==",
       "license": "Apache-2.0 OR MIT",
       "dependencies": {
-        "@libp2p/interface": "^3.4.0",
+        "@libp2p/interface": "^3.5.0",
         "@multiformats/multiaddr": "^13.0.3",
         "interface-datastore": "^10.0.1",
         "multiformats": "^14.0.0",
@@ -3747,13 +3747,13 @@
       }
     },
     "node_modules/@libp2p/websockets": {
-      "version": "10.1.25",
-      "resolved": "https://registry.npmjs.org/@libp2p/websockets/-/websockets-10.1.25.tgz",
-      "integrity": "sha512-3jeTNh8Tgz2LGPapH/hlHSnfRATJdv83qGnQ2H4YDXOJQ20iToIC4unn5MD/wQB5zjhGY5Q7rM/2HSRNIDwSlg==",
+      "version": "10.1.29",
+      "resolved": "https://registry.npmjs.org/@libp2p/websockets/-/websockets-10.1.29.tgz",
+      "integrity": "sha512-6/YsZXfSRpTNCk4nRrkZqBiHtaTWL9oQw27Gy1Rnc9TsRA34vQJ4hUr+YYIKFwLp0j0HwXUz7gvM/1bDoL4W9A==",
       "license": "Apache-2.0 OR MIT",
       "dependencies": {
         "@libp2p/interface": "^3.4.0",
-        "@libp2p/utils": "^7.4.5",
+        "@libp2p/utils": "^7.4.7",
         "@multiformats/multiaddr": "^13.0.3",
         "@multiformats/multiaddr-matcher": "^3.0.2",
         "@multiformats/multiaddr-to-uri": "^12.0.0",
@@ -3763,6 +3763,59 @@
         "uint8arraylist": "^3.0.2",
         "uint8arrays": "^6.1.1",
         "ws": "^8.18.3"
+      }
+    },
+    "node_modules/@libp2p/websockets/node_modules/@libp2p/utils": {
+      "version": "7.4.9",
+      "resolved": "https://registry.npmjs.org/@libp2p/utils/-/utils-7.4.9.tgz",
+      "integrity": "sha512-0CGkOJKhnocflr50rjpn/N3v7MTkPx8/8sjdsgGBSXVjddc4jkAfVAzPlLlTyvCKELbsGq2X5dQtwJo3oIcCCQ==",
+      "license": "Apache-2.0 OR MIT",
+      "dependencies": {
+        "@chainsafe/is-ip": "^2.1.0",
+        "@chainsafe/netmask": "^2.0.0",
+        "@libp2p/interface": "^3.5.0",
+        "@libp2p/logger": "^6.2.18",
+        "@multiformats/multiaddr": "^13.0.3",
+        "@multiformats/multiaddr-matcher": "^3.0.2",
+        "@sindresorhus/fnv1a": "^4.0.0",
+        "any-signal": "^4.1.1",
+        "cborg": "^7.0.0",
+        "delay": "^7.0.0",
+        "is-loopback-addr": "^2.0.2",
+        "it-length-prefixed": "^11.0.1",
+        "it-pipe": "^3.0.1",
+        "it-pushable": "^3.2.3",
+        "it-stream-types": "^2.0.2",
+        "main-event": "^1.0.5",
+        "p-defer": "^4.0.1",
+        "p-event": "^8.0.1",
+        "progress-events": "^1.1.0",
+        "protons-runtime": "^7.0.0",
+        "race-signal": "^2.0.0",
+        "uint8-varint": "^3.0.0",
+        "uint8arraylist": "^3.0.2",
+        "uint8arrays": "^6.1.1"
+      }
+    },
+    "node_modules/@libp2p/websockets/node_modules/@sindresorhus/fnv1a": {
+      "version": "4.0.0",
+      "resolved": "https://registry.npmjs.org/@sindresorhus/fnv1a/-/fnv1a-4.0.0.tgz",
+      "integrity": "sha512-af0YajY4aVnezXbYy6ni/v0qeRQHsERAB5wkrHkwrhemdZVnwhLg/3qx8j3fcOtjeA+bXOC+Sf9tudq7A207Bg==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=22"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/sindresorhus"
+      }
+    },
+    "node_modules/@libp2p/websockets/node_modules/cborg": {
+      "version": "7.0.2",
+      "resolved": "https://registry.npmjs.org/cborg/-/cborg-7.0.2.tgz",
+      "integrity": "sha512-DGaniEi0WBXo7taw+OMuSTYKeXTOSQ9a0L1q6TXgqjc8XGMmYai0o2bKnpQCI2/XYTyCAh3jk36JYAEfurr31A==",
+      "license": "Apache-2.0",
+      "bin": {
+        "cborg": "lib/bin.js"
       }
     },
     "node_modules/@libp2p/websockets/node_modules/p-event": {
@@ -3790,6 +3843,27 @@
       },
       "funding": {
         "url": "https://github.com/sponsors/sindresorhus"
+      }
+    },
+    "node_modules/@libp2p/websockets/node_modules/protons-runtime": {
+      "version": "7.1.2",
+      "resolved": "https://registry.npmjs.org/protons-runtime/-/protons-runtime-7.1.2.tgz",
+      "integrity": "sha512-j7Y7MfCwPCxYwopyqDt8+CoJULzdajSBrFAzzfBHEhOTfdvOJ2z1QLK9aK34bSBz6V/9JAAlrsc/rFkIbqppuw==",
+      "license": "Apache-2.0 OR MIT",
+      "dependencies": {
+        "uint8-varint": "^3.0.0",
+        "uint8arraylist": "^3.0.0",
+        "uint8arrays": "^6.0.0"
+      }
+    },
+    "node_modules/@libp2p/websockets/node_modules/uint8-varint": {
+      "version": "3.0.0",
+      "resolved": "https://registry.npmjs.org/uint8-varint/-/uint8-varint-3.0.0.tgz",
+      "integrity": "sha512-S4DdpXBaLwKcFo7f0bWzWfHjbZ/i3QhM842qn+ZvHjxqFCfUcEB9SQNcmI69S+zMlcmIcKxsk9Iyw77S2Kxv6Q==",
+      "license": "Apache-2.0 OR MIT",
+      "dependencies": {
+        "uint8arraylist": "^3.0.1",
+        "uint8arrays": "^6.1.0"
       }
     },
     "node_modules/@libp2p/websockets/node_modules/uint8arraylist": {

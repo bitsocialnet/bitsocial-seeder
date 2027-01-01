@@ -61,6 +61,8 @@ services:
       VOTES_RECONCILE_INTERVAL_MS: "${VOTES_RECONCILE_INTERVAL_MS:-}"
       VOTES_BLOCKSTORE_GC_GRACE_MS: "${VOTES_BLOCKSTORE_GC_GRACE_MS:-}"
       VOTES_FETCH_MAX_STREAMS: "${VOTES_FETCH_MAX_STREAMS:-}"
+      # Peers connected to the votes node at once; more are refused (default 300):
+      VOTES_MAX_CONNECTIONS: "${VOTES_MAX_CONNECTIONS:-}"
       VOTES_UPDATE_CONCURRENCY: "${VOTES_UPDATE_CONCURRENCY:-}"
       # How many of one peer's pubsub topics the votes node remembers; past either limit
       # the extra subscriptions are dropped silently and that peer gets no messages on them.
