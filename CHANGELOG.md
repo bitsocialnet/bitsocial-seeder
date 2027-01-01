@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.10.27](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.26...v0.10.27) (2027-01-01)
+
+Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.27`
+
+### Changes
+
+- fix(votes): carry more browsers per votes node ([5bdd944](https://github.com/bitsocialnet/bitsocial-seeder/commit/5bdd9440bc60606adddd309b45dc6ec9e071b56d))
+- fix(votes): open the datastore so old peer files are removed ([d38ac87](https://github.com/bitsocialnet/bitsocial-seeder/commit/d38ac87bb5880afc6a6537ad5db3624617148dfd))
+
 ## [0.10.26](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.25...v0.10.26) (2026-12-22)
 
 Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.26`
