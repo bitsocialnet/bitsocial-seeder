@@ -78,9 +78,14 @@ test('createVotesNode persists its identity and can borrow the daemon Kubo publi
   let firstPeerId: string
   const [tcpPort, wsPort] = await Promise.all([getFreePort(), getFreePort()])
   const votesConfig = votesConfigFor(dataDir, tcpPort, wsPort)
+  // A peer record written by an earlier version.
+  const oldPeers = path.join(votesConfig.datastorePath, 'peers')
+  fs.mkdirSync(oldPeers, {recursive: true})
+  fs.writeFileSync(path.join(oldPeers, 'old.data'), 'old')
   const helia = await createVotesNode({votesConfig, log: captureLog().log})
   try {
     firstPeerId = helia.libp2p.peerId.toString()
+    assert.equal(fs.existsSync(oldPeers), false)
 
     // The persistent identity files exist and are private to the operator.
     const keyStat = fs.statSync(path.join(dataDir, 'votes-peer.key'))

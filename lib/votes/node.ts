@@ -224,10 +224,13 @@ export const createVotesNode = async ({votesConfig, log = defaultLog.votes}: {vo
   // broker that serves checkpoint blocks to cold-joining voters.
   const votesBlockstore = new VotesBlockstore(blockstorePath)
   await votesBlockstore.open()
+  // Neither helia nor libp2p opens the datastore it is given.
+  const votesDatastore = new VotesDatastore(datastorePath)
+  await votesDatastore.open()
   const helia: any = withBitswap(withLibp2pLight(createHeliaLight({blockstore: votesBlockstore}), {
     privateKey: await loadOrCreatePeerKey(peerKeyPath),
     // Persists the AutoTLS certificate (and keychain) so restarts don't re-run ACME.
-    datastore: new VotesDatastore(datastorePath),
+    datastore: votesDatastore,
     connectionManager: {
       maxConnections,
       // libp2p's default of 10 handshakes at once turns visitors away when many arrive together:
