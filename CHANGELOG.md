@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.28](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.27...v0.10.28) (2027-01-02)
+
+Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.28`
+
+### Changes
+
+- fix(deps): upgrade ws to 8.23.4 ([25aa04b](https://github.com/bitsocialnet/bitsocial-seeder/commit/25aa04b675548cb1570f44689ecc8166aa9ebc0a))
+
 ## [0.10.27](https://github.com/bitsocialnet/bitsocial-seeder/compare/v0.10.26...v0.10.27) (2027-01-01)
 
 Docker image: `ghcr.io/bitsocialnet/bitsocial-seeder:0.10.27`
